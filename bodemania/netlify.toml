@@ -10,6 +10,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Public Key do Mercado Pago (produção). É PÚBLICA: vai para o navegador de qualquer forma.
+  # O Access Token e a assinatura do webhook são SECRETOS e ficam só nos Secrets do Supabase.
+  VITE_MP_PUBLIC_KEY = "APP_USR-70d84cba-087f-4ebc-b2c5-915be39660ae"
 
 # ===========================
 # SPA: toda rota sem arquivo cai no index.html (arquivos reais têm prioridade)
