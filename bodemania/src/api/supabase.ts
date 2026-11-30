@@ -315,6 +315,17 @@ export const supabaseBackend: Backend = {
       if (error || !data) throw new UserFacingError('Não foi possível abrir o arquivo.')
       return data.signedUrl
     },
+    async loadTeam() {
+      const { data, error } = await sb().rpc('admin_team')
+      if (error) throw new UserFacingError(error.code === 'PGRST202' ? 'A função de equipe ainda não foi instalada no banco (migração 20261130000007).' : 'Não foi possível carregar a equipe.')
+      return ((data ?? []) as Record<string, any>[]).map((r) => ({ id: r.id, name: r.name ?? '', email: r.email, since: r.since, pending: !!r.pending }))
+    },
+    async setAdmin(email, admin) {
+      const { data, error } = await sb().rpc('admin_set_admin', { p_email: email, p_admin: admin })
+      if (error) throw new UserFacingError(error.code === '22023' || error.code === '42501' ? error.message : 'Não foi possível atualizar o acesso. Tente de novo.')
+      await loadProfile()
+      return data as 'promoted' | 'invited' | 'removed'
+    },
     async loadCustomers() {
       const { data, error } = await sb().from('profiles').select('id,name,email,phone,created_at').order('created_at', { ascending: false }).limit(500)
       if (error) throw new UserFacingError('Não foi possível carregar os clientes.')

@@ -3,15 +3,22 @@
  * e sempre que VITE_SUPABASE_URL não está definida. Nada aqui é seguro nem compartilhado entre aparelhos.
  */
 import { COUPONS, PIX_KEY, STORE } from '../config/store'
-import { productById } from '../data/catalog'
+import { BACKEND } from '../config/env'
+import { DEMO_PRODUCTS, catalogStore, productById, type Product } from '../data/catalog'
 import { demoHash, uid, onlyDigits } from '../lib/format'
+import { resizeImage } from '../lib/image'
 import { pixPayload } from '../lib/pix'
 import { universeOfCategory } from '../../supabase/functions/_shared/categories'
 import { lookupCep, quoteShipping } from '../lib/shipping'
 import { cardBrand } from '../lib/validate'
 import { itemColor, unitPrice, variantLabels } from '../state/cart'
+import { createStore } from '../state/createStore'
 import { dbStore, sessionStore, toast, type Order, type OrderItem, type OrderStatus, type SavedAddress, type User } from '../state/stores'
-import { UserFacingError, type Backend } from './types'
+import { slugify } from './mapping'
+import { UserFacingError, type AdminCoupon, type Backend } from './types'
+
+/** Conta de administrador da demonstração (o painel exige login com papel "admin", como em produção). */
+export const DEMO_ADMIN = { email: 'admin@bodemania.com.br', password: 'bodemania', name: 'Equipe Bodemania' } as const
 
 const NOTES: Record<OrderStatus, string> = {
   aguardando: 'Pedido recebido. Aguardando a confirmação do pagamento.',
@@ -25,6 +32,59 @@ const NOTES: Record<OrderStatus, string> = {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const me = () => dbStore.get().users.find((u) => u.id === sessionStore.get().userId)
 const patchUser = (id: string, patch: Partial<User>) => dbStore.set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, ...patch } : u)) }))
+const normEmail = (e: string) => e.trim().toLowerCase()
+
+// ───────────────────────── Dados extras da demonstração ─────────────────────────
+
+/** Convites para o painel (e-mails que ainda não criaram conta). */
+const teamStore = createStore({ invites: [] as { email: string; at: string }[] }, 'bm.team')
+
+/** Cupons editáveis no painel; começam com os de config/store.ts. */
+const couponStore = createStore(
+  {
+    list: Object.entries(COUPONS).map(
+      ([code, c]): AdminCoupon => ({
+        code, label: c.label, percent: c.percent ?? null, amount: c.amount ?? null, freeShipping: !!c.freeShipping, minSubtotal: c.min ?? null,
+        maxUses: null, uses: 0, expiresAt: null, active: true,
+      }),
+    ),
+  },
+  'bm.coupons',
+)
+
+/** Edições de produtos feitas no painel da demonstração (por cima do catálogo de exemplo). */
+const catalogEdits = createStore({ edits: {} as Record<string, Partial<Product>>, created: [] as Product[] }, 'bm.catalogEdits')
+
+const allProducts = (): Product[] => {
+  const { edits, created } = catalogEdits.get()
+  return [...DEMO_PRODUCTS, ...created].map((p) => (edits[p.id] ? { ...p, ...edits[p.id] } : p))
+}
+const publishCatalog = () => catalogStore.set({ products: allProducts().filter((p) => p.active !== false), status: 'ready' })
+
+function saveEdits(next: ReturnType<typeof catalogEdits.get>) {
+  if (JSON.stringify(next).length > 4_500_000)
+    throw new UserFacingError('Limite de armazenamento do navegador atingido (fotos demais na demonstração). Remova algumas fotos.')
+  catalogEdits.set(next)
+  publishCatalog()
+}
+
+/** Garante a conta de administrador da demonstração. */
+function ensureDemoAdmin() {
+  const { users } = dbStore.get()
+  if (users.some((u) => u.email === DEMO_ADMIN.email)) return
+  const admin: User = {
+    id: uid('u'), name: DEMO_ADMIN.name, email: DEMO_ADMIN.email, cpf: '', phone: STORE.phone, passHash: demoHash(`${DEMO_ADMIN.email}:${DEMO_ADMIN.password}`),
+    createdAt: new Date().toISOString(), addresses: [], newsletter: false, role: 'admin',
+  }
+  dbStore.set({ users: [...users, admin] })
+}
+
+if (BACKEND === 'local') {
+  ensureDemoAdmin()
+  if (Object.keys(catalogEdits.get().edits).length || catalogEdits.get().created.length) publishCatalog()
+}
+
+// ───────────────────────── Pedidos ─────────────────────────
 
 function setOrderStatus(id: string, status: OrderStatus, note?: string) {
   const at = new Date().toISOString()
@@ -43,22 +103,26 @@ function setOrderStatus(id: string, status: OrderStatus, note?: string) {
 export const localBackend: Backend = {
   mode: 'local',
   async init() {},
-  async reloadCatalog() {},
+  async reloadCatalog() {
+    publishCatalog()
+  },
 
   auth: {
     async register(data) {
-      const email = data.email.trim().toLowerCase()
+      const email = normEmail(data.email)
       if (dbStore.get().users.some((u) => u.email === email)) throw new UserFacingError('Já existe uma conta com este e-mail. Que tal entrar?')
+      const invited = teamStore.get().invites.some((i) => i.email === email)
       const user: User = {
         id: uid('u'), name: data.name.trim(), email, cpf: data.cpf, phone: data.phone, passHash: demoHash(email + ':' + data.password),
-        createdAt: new Date().toISOString(), addresses: [], newsletter: data.newsletter, role: 'customer',
+        createdAt: new Date().toISOString(), addresses: [], newsletter: data.newsletter, role: invited ? 'admin' : 'customer',
       }
+      if (invited) teamStore.set((s) => ({ invites: s.invites.filter((i) => i.email !== email) }))
       dbStore.set((s) => ({ users: [...s.users, user] }))
       sessionStore.set({ userId: user.id })
       return { needsConfirmation: false }
     },
     async login(emailRaw, password) {
-      const email = emailRaw.trim().toLowerCase()
+      const email = normEmail(emailRaw)
       const user = dbStore.get().users.find((u) => u.email === email)
       if (!user || user.passHash !== demoHash(email + ':' + password)) throw new UserFacingError('E-mail ou senha incorretos.')
       sessionStore.set({ userId: user.id })
@@ -69,7 +133,10 @@ export const localBackend: Backend = {
     async resetPassword() {
       toast('Na versão final, enviaremos um link de redefinição para o seu e-mail.', 'info')
     },
-    async updatePassword() {},
+    async updatePassword(password) {
+      const u = me()
+      if (u) patchUser(u.id, { passHash: demoHash(u.email + ':' + password) })
+    },
     async updateProfile(patch) {
       const u = me()
       if (u) patchUser(u.id, patch)
@@ -90,10 +157,10 @@ export const localBackend: Backend = {
   coupons: {
     async check(codeRaw, subtotal) {
       const code = codeRaw.trim().toUpperCase()
-      const c = COUPONS[code]
-      if (!c) return { ok: false, error: 'Cupom inválido ou expirado.' }
-      if (c.min && subtotal < c.min) return { ok: false, error: `Válido para pedidos a partir de R$ ${c.min}.` }
-      return { ok: true, coupon: { code, label: c.label, percent: c.percent ?? null, amount: c.amount ?? null, freeShipping: !!c.freeShipping, min: c.min ?? null } }
+      const c = couponStore.get().list.find((x) => x.code === code)
+      if (!c || !c.active || (c.expiresAt && new Date(c.expiresAt) < new Date()) || (c.maxUses && c.uses >= c.maxUses)) return { ok: false, error: 'Cupom inválido ou expirado.' }
+      if (c.minSubtotal && subtotal < c.minSubtotal) return { ok: false, error: `Válido para pedidos a partir de R$ ${c.minSubtotal}.` }
+      return { ok: true, coupon: { code, label: c.label, percent: c.percent, amount: c.amount, freeShipping: c.freeShipping, min: c.minSubtotal } }
     },
   },
 
@@ -137,6 +204,7 @@ export const localBackend: Backend = {
         notes: input.notes, digitalOnly: input.digitalOnly,
       }
       dbStore.set((s) => ({ orders: [order, ...s.orders] }))
+      if (input.coupon?.code) couponStore.set((s) => ({ list: s.list.map((c) => (c.code === input.coupon?.code ? { ...c, uses: c.uses + 1 } : c)) }))
       return { orderId: id }
     },
     async refresh() {},
@@ -149,26 +217,68 @@ export const localBackend: Backend = {
       setOrderStatus(orderId, status, note)
     },
     async loadProducts() {
-      return []
+      return allProducts()
     },
-    async saveProduct() {
-      throw new UserFacingError('Edição de produtos só está disponível com o banco de dados ligado.')
+    async saveProduct({ id, ...patch }) {
+      const s = catalogEdits.get()
+      if (patch.slug && allProducts().some((p) => p.slug === patch.slug && p.id !== id)) throw new UserFacingError('Já existe um produto com este endereço (slug).')
+      if (s.created.some((p) => p.id === id)) saveEdits({ ...s, created: s.created.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
+      else saveEdits({ ...s, edits: { ...s.edits, [id]: { ...s.edits[id], ...patch } } })
     },
-    async createProduct() {
-      throw new UserFacingError('Cadastro de produtos só está disponível com o banco de dados ligado.')
+    async createProduct(p) {
+      const id = `p${Date.now().toString(36)}`
+      const product: Product = {
+        id, slug: p.slug || `${slugify(p.name)}-${id.slice(-4)}`, short: '', description: [], highlights: [], specs: [], tags: [],
+        art: 'servico', kind: 'physical', weight: 0.3, leadDays: 3, ...p, active: false,
+      }
+      const s = catalogEdits.get()
+      saveEdits({ ...s, created: [...s.created, product] })
+      return product
     },
-    async uploadProductImages() {
-      return []
+    async uploadProductImages(_productId, files) {
+      const urls: string[] = []
+      for (const f of files) urls.push(await resizeImage(f, 900))
+      return urls
     },
     async loadCoupons() {
-      return []
+      return couponStore.get().list
     },
-    async saveCoupon() {},
+    async saveCoupon(c) {
+      const code = c.code.trim().toUpperCase()
+      if (!code) throw new UserFacingError('Informe o código do cupom.')
+      if (!c.percent && !c.amount && !c.freeShipping) throw new UserFacingError('Informe desconto % ou valor, ou frete grátis.')
+      couponStore.set((s) => ({ list: s.list.some((x) => x.code === code) ? s.list.map((x) => (x.code === code ? { ...c, code } : x)) : [{ ...c, code }, ...s.list] }))
+    },
     async signedUrl() {
       throw new UserFacingError('Arquivos de clientes só existem com o banco de dados ligado.')
     },
     async loadCustomers() {
       return dbStore.get().users.map((u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, createdAt: u.createdAt }))
+    },
+    async loadTeam() {
+      const admins = dbStore.get().users.filter((u) => u.role === 'admin').map((u) => ({ id: u.id, name: u.name, email: u.email, since: u.createdAt, pending: false }))
+      const invites = teamStore.get().invites.map((i) => ({ id: null, name: '', email: i.email, since: i.at, pending: true }))
+      return [...admins, ...invites]
+    },
+    async setAdmin(emailRaw, admin) {
+      const email = normEmail(emailRaw)
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new UserFacingError('Digite um e-mail válido.')
+      const user = dbStore.get().users.find((u) => u.email === email)
+      if (admin) {
+        if (user) {
+          patchUser(user.id, { role: 'admin' })
+          teamStore.set((s) => ({ invites: s.invites.filter((i) => i.email !== email) }))
+          return 'promoted'
+        }
+        teamStore.set((s) => ({ invites: s.invites.some((i) => i.email === email) ? s.invites : [...s.invites, { email, at: new Date().toISOString() }] }))
+        return 'invited'
+      }
+      teamStore.set((s) => ({ invites: s.invites.filter((i) => i.email !== email) }))
+      if (user) {
+        if (user.id === sessionStore.get().userId) throw new UserFacingError('Você não pode remover o seu próprio acesso.')
+        patchUser(user.id, { role: 'customer' })
+      }
+      return 'removed'
     },
   },
 }

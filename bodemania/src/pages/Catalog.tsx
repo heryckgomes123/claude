@@ -6,6 +6,7 @@ import { CatalogPlaceholder } from '../components/CatalogStatus'
 import ProductCard from '../components/ProductCard'
 import { searchProducts } from '../components/SearchBox'
 import { Breadcrumbs, Empty, Sheet } from '../components/ui'
+import { COLLECTIONS, collectionById, type CollectionId } from '../data/collections'
 import ProductArt from '../components/ProductArt'
 import { plural } from '../lib/format'
 
@@ -24,12 +25,13 @@ const SORTS = [
   { id: 'desconto', label: 'Maior desconto' },
 ]
 
-export default function Catalog({ category }: { category?: CategoryId }) {
+export default function Catalog({ category, collection }: { category?: CategoryId; collection?: CollectionId }) {
   const { query } = useRoute()
   const products = useProducts()
   const status = useCatalogStatus()
   const q = query.get('q') ?? ''
   const cat = category ? categoryById(category) : undefined
+  const coll = collection ? collectionById(collection) : undefined
   const universe = (cat?.universe ?? query.get('u') ?? '') as Universe | ''
   const sort = query.get('sort') ?? 'relevancia'
   const [price, setPrice] = useState<string[]>([])
@@ -41,14 +43,16 @@ export default function Catalog({ category }: { category?: CategoryId }) {
     const params = new URLSearchParams(query)
     if (value) params.set(key, value)
     else params.delete(key)
-    const base = category ? `/c/${category}` : '/loja'
+    const base = category ? `/c/${category}` : collection ? `/colecao/${collection}` : '/loja'
     const qs = params.toString()
     navigate(base + (qs ? `?${qs}` : ''), { replace: true })
   }
 
   const list = useMemo(() => {
     let items: Product[] = q ? searchProducts(q, products) : products
+    items = items.filter((p) => !p.href || !coll)
     if (category) items = items.filter((p) => p.category === category)
+    else if (coll) items = items.filter(coll.test)
     else if (universe) items = items.filter((p) => universeOf(p) === universe)
     if (price.length) items = items.filter((p) => PRICE_RANGES.some((r) => price.includes(r.id) && r.test(p.price)))
     if (onlyCustom) items = items.filter((p) => p.personalization || p.photoUpload || p.options?.some((o) => o.affectsArt))
@@ -59,15 +63,37 @@ export default function Catalog({ category }: { category?: CategoryId }) {
     if (sort === 'desconto') sorted.sort((a, b) => (b.compareAt ? 1 - b.price / b.compareAt : 0) - (a.compareAt ? 1 - a.price / a.compareAt : 0))
     if (sort === 'populares') sorted.sort((a, b) => Number(b.badge === 'Mais vendido') - Number(a.badge === 'Mais vendido'))
     return sorted
-  }, [products, q, category, universe, price, onlyCustom, onlySale, sort])
+  }, [products, q, category, coll, universe, price, onlyCustom, onlySale, sort])
 
-  const title = q ? `Resultados para “${q}”` : cat ? cat.name : universe ? UNIVERSES[universe].name : 'Toda a loja'
-  const subtitle = q ? undefined : cat ? cat.blurb : universe ? UNIVERSES[universe].blurb : 'Artigos maçônicos e impressão 3D em um só lugar.'
+  const title = q ? `Resultados para “${q}”` : cat ? cat.name : coll ? coll.name : universe ? UNIVERSES[universe].name : 'Toda a loja'
+  const subtitle = q ? undefined : cat ? cat.blurb : coll ? coll.blurb : universe ? UNIVERSES[universe].blurb : 'Artigos maçônicos e impressão 3D em um só lugar.'
   const activeCount = price.length + Number(onlyCustom) + Number(onlySale)
 
   const filters = (
     <div className="space-y-7">
-      {!category && (
+      <FilterGroup title="Departamentos">
+        <div className="space-y-0.5">
+          {COLLECTIONS.map((c) => {
+            const n = products.filter((p) => !p.href && c.test(p)).length
+            if (!n) return null
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  setFiltersOpen(false)
+                  navigate(collection === c.id ? '/loja' : `/colecao/${c.id}`)
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm ${collection === c.id ? 'bg-navy-900 font-semibold text-white' : 'hover:bg-paper-2'}`}
+              >
+                {c.name}
+                <span className={`text-xs ${collection === c.id ? 'text-white/70' : 'text-mute'}`}>{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      </FilterGroup>
+      {!category && !collection && (
         <FilterGroup title="Universo">
           <div className="flex flex-wrap gap-2">
             {(['', 'maconaria', '3d'] as const).map((u) => (
@@ -80,7 +106,7 @@ export default function Catalog({ category }: { category?: CategoryId }) {
       )}
       <FilterGroup title="Categorias">
         <div className="space-y-1">
-          {CATEGORIES.filter((c) => !universe || c.universe === universe).map((c) => (
+          {CATEGORIES.filter((c) => (!universe || c.universe === universe) && products.some((p) => p.category === c.id)).map((c) => (
             <button
               key={c.id}
               type="button"
@@ -144,27 +170,29 @@ export default function Catalog({ category }: { category?: CategoryId }) {
       <Breadcrumbs
         items={[
           { label: 'Início', to: '/' },
-          ...(cat ? [{ label: UNIVERSES[cat.universe].name, to: `/loja?u=${cat.universe}` }, { label: cat.name }] : [{ label: title }]),
+          ...(cat ? [{ label: UNIVERSES[cat.universe].name, to: `/loja?u=${cat.universe}` }, { label: cat.name }] : coll ? [{ label: 'Loja', to: '/loja' }, { label: coll.name }] : [{ label: title }]),
         ]}
       />
-      <header className="mb-6 md:mb-8">
-        <h1 className="display text-3xl font-semibold md:text-5xl">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-mute">{subtitle}</p>}
+      <header className="mb-5 border-b border-line pb-4">
+        <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 md:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-2xl text-sm text-mute">{subtitle}</p>}
       </header>
 
-      <div className="lg:grid lg:grid-cols-[250px_1fr] lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[240px_1fr] lg:gap-8">
         <aside className="hidden lg:block">
-          <div className="sticky top-36">{filters}</div>
+          <div className="sticky top-44 rounded-xl border border-line bg-white p-4">{filters}</div>
         </aside>
         <div>
-          <div className="sticky top-[119px] z-20 -mx-4 mb-5 flex items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
+          <div className="sticky top-[124px] z-20 -mx-4 mb-5 flex items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
             <button type="button" className="chip lg:hidden" onClick={() => setFiltersOpen(true)}>
               <Filter size={16} /> Filtrar {activeCount > 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-gold text-[11px] font-bold text-navy-950">{activeCount}</span>}
             </button>
-            <p className="hidden text-sm text-mute lg:block">{plural(list.length, 'produto', 'produtos')}</p>
+            <p className="hidden text-sm text-mute lg:block">
+              <b className="text-ink">{list.length}</b> {list.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
+            </p>
             <label className="flex items-center gap-2 text-sm">
               <span className="hidden text-mute sm:inline">Ordenar por</span>
-              <select value={sort} onChange={(e) => setParam('sort', e.target.value)} className="h-[38px] rounded-full border border-line-2 bg-white px-3 text-sm font-medium" aria-label="Ordenar por">
+              <select value={sort} onChange={(e) => setParam('sort', e.target.value)} className="h-[38px] rounded-lg border border-line-2 bg-white px-3 text-sm font-medium" aria-label="Ordenar por">
                 {SORTS.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
@@ -177,7 +205,7 @@ export default function Catalog({ category }: { category?: CategoryId }) {
           {!products.length && status !== 'ready' ? (
             <CatalogPlaceholder status={status} />
           ) : list.length ? (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
               {list.map((p) => (
                 <ProductCard key={p.id} p={p} />
               ))}

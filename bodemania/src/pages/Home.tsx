@@ -1,137 +1,203 @@
-import { m } from 'framer-motion'
-import { CATEGORIES, UNIVERSES, useCatalogStatus, useProducts, type Category, type CategoryId, type Product, type Universe } from '../data/catalog'
+import { AnimatePresence, m } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCatalogStatus, useProducts, type Product } from '../data/catalog'
+import { COLLECTIONS, inCollection, type CollectionId } from '../data/collections'
 import { RULES, whatsappLink } from '../config/store'
 import { money } from '../lib/format'
 import { Link } from '../router'
-import { ArrowRight, Box, Card, Cube, Gift, Pix, Refresh, Shield, Sparkle, Truck, Upload, Whatsapp } from '../components/Icons'
-import ProductArt, { Goat } from '../components/ProductArt'
-import ProductCard from '../components/ProductCard'
-import { SectionTitle } from '../components/ui'
-import { CatalogPlaceholder } from '../components/CatalogStatus'
-import ProductImage from '../components/ProductImage'
 import { hasBundledPhotos } from '../state/photos'
-
-const EASE = [0.22, 1, 0.36, 1] as const
+import { ArrowRight, Card, ChevronLeft, ChevronRight, Cube, Pix, Refresh, Shield, Truck, Upload, Whatsapp } from '../components/Icons'
+import { CatalogPlaceholder } from '../components/CatalogStatus'
+import ProductCard from '../components/ProductCard'
+import ProductImage from '../components/ProductImage'
 
 /** Produto com foto real (do banco ou da pasta do projeto). */
 const hasPhoto = (p: Product) => !p.href && !!(p.images?.length || hasBundledPhotos(p.slug))
+const minPrice = (items: Product[]) => (items.length ? Math.min(...items.map((p) => p.price)) : 0)
 
-/**
- * Escolhe até `n` produtos: primeiro os da lista preferida (se tiverem foto), depois os demais com foto.
- * Com `fill`, completa com produtos sem foto (modo demonstração) para a vitrine nunca ficar vazia.
- */
-function pick(products: Product[], preferred: string[], n: number, fill = false) {
-  const withPhoto = products.filter(hasPhoto)
-  const out: Product[] = []
-  for (const slug of preferred) {
-    const p = withPhoto.find((x) => x.slug === slug)
-    if (p && !out.includes(p)) out.push(p)
-  }
-  for (const p of withPhoto) if (out.length < n && !out.includes(p)) out.push(p)
-  if (fill) for (const p of products) if (out.length < n && !p.href && !out.includes(p)) out.push(p)
-  return out.slice(0, n)
-}
+/** Ordena com os de foto primeiro (vitrine nunca abre com ilustração se houver foto). */
+const photosFirst = (items: Product[]) => [...items.filter(hasPhoto), ...items.filter((p) => !hasPhoto(p))]
 
-/* ───────────────────────── Hero ───────────────────────── */
+/* ───────────────────────── Banner rotativo ───────────────────────── */
 
-const HERO_PICKS = [
-  'conjunto-comab-segundo-vigilante',
-  'boton-esquadro-e-compasso-redondo-azul-bt005a',
-  'malhete-trabalhado',
-  'bt-1-e-2-diacono-gob-2-diacono-gl-dourado',
-  'bt-rosa-vermelha-com-esquadro-e-compasso',
-]
+type Slide = { id: string; bg: string; content: ReactNode }
 
-const TILE_LAYOUT = [
-  'col-span-4 row-span-4',
-  'col-span-2 row-span-2',
-  'col-span-2 row-span-2',
-  'col-span-3 row-span-2',
-  'col-span-3 row-span-2',
-]
-
-function HeroGallery({ picks }: { picks: Product[] }) {
-  if (!picks.length) return null
+function PhotoStack({ items }: { items: Product[] }) {
   return (
-    <div className="grid aspect-square w-full grid-cols-6 grid-rows-6 gap-3 md:gap-4">
-      {picks.map((p, i) => (
-        <m.div
-          key={p.id}
-          initial={{ opacity: 0, y: 24, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.15 + i * 0.08, ease: EASE }}
-          className={TILE_LAYOUT[i]}
-        >
-          <Link
-            to={`/p/${p.slug}`}
-            className="group relative block h-full w-full overflow-hidden rounded-[22px] bg-white shadow-[0_30px_60px_-34px_rgba(13,26,43,.4)] ring-1 ring-line transition duration-300 hover:-translate-y-1 md:rounded-[28px]"
-          >
-            <ProductImage
-              p={p}
-              fit={i >= 3 ? 'contain' : 'cover'}
-              className={`h-full w-full transition duration-700 ease-out group-hover:scale-[1.06] ${i >= 3 ? 'p-2' : ''}`}
-            />
-            {i === 0 && (
-              <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-navy-950/75 px-4 py-3 text-white backdrop-blur-md md:inset-x-4 md:bottom-4">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{p.name}</span>
-                  <span className="block text-xs text-gold-300 tabular-nums">{money(p.price)}</span>
-                </span>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold text-navy-950 transition group-hover:translate-x-0.5">
-                  <ArrowRight size={16} />
-                </span>
-              </span>
-            )}
-          </Link>
-        </m.div>
+    <div className="grid grid-cols-4 gap-2 md:grid-cols-2 md:gap-3">
+      {items.slice(0, 4).map((p, i) => (
+        <Link key={p.id} to={`/p/${p.slug}`} className={`grid aspect-square place-items-center overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black/5 transition hover:-translate-y-0.5 md:rounded-xl ${i % 2 ? 'md:translate-y-3' : ''}`}>
+          <ProductImage p={p} fit="contain" className="h-full w-full p-2" />
+        </Link>
       ))}
     </div>
   )
 }
 
-function Hero({ products }: { products: Product[] }) {
-  const picks = pick(products, HERO_PICKS, 5, true)
-  const total = products.filter((p) => !p.href).length
-  const stats: [string, string][] = [
-    [`${RULES.pixDiscount * 100}%`, 'de desconto no Pix'],
-    [`${RULES.maxInstallments}x`, 'sem juros no cartão'],
-    [`R$ ${RULES.freeShippingFrom}`, 'frete grátis a partir de'],
-  ]
-  return (
-    <section className="relative isolate overflow-hidden border-b border-line bg-gradient-to-b from-white via-white to-paper text-ink">
-      <div className="dots-dark absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
-      <div className="absolute -top-48 -left-40 -z-10 h-[560px] w-[560px] rounded-full bg-gold-100/70 blur-[130px]" />
-      <div className="absolute -right-40 -bottom-56 -z-10 h-[520px] w-[520px] rounded-full bg-navy-100/80 blur-[130px]" />
-      <div className="wrap grid items-center gap-12 pt-12 pb-24 md:pt-16 md:pb-28 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-20 lg:pb-32">
-        <m.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }}>
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-navy-700 shadow-sm">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold" />
-            {total > 0 ? `${total} peças na coleção` : 'A loja do Maçom'}
-          </span>
-          <h1 className="display mt-6 text-[2.7rem] leading-[1] font-semibold text-navy-950 sm:text-6xl lg:text-[4.6rem]">
-            Símbolos que se usam <span className="text-gold-deep italic">com orgulho.</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-base text-mute md:text-lg">
-            Botons, joias de cargo, paramentos e presentes maçônicos — com acabamento de respeito e envio para todo o Brasil.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/loja?u=maconaria" className="btn btn-primary">
-              Ver a coleção <ArrowRight size={18} />
+function HeroCarousel({ products }: { products: Product[] }) {
+  const cargos = photosFirst(inCollection('cargos', products))
+  const paramentos = photosFirst(inCollection('paramentos', products))
+  const presentes = photosFirst(inCollection('presentes', products))
+  const slides: Slide[] = []
+
+  if (cargos.length)
+    slides.push({
+      id: 'cargos',
+      bg: 'bg-gradient-to-br from-navy-950 via-navy-900 to-navy-700 text-white',
+      content: (
+        <>
+          <div>
+            <p className="text-xs font-bold tracking-[0.2em] text-gold-300 uppercase">Botons de cargo</p>
+            <h2 className="mt-3 text-3xl leading-[1.05] font-extrabold md:text-5xl">
+              Todos os cargos
+              <br />
+              da sua Loja
+            </h2>
+            <p className="mt-3 max-w-sm text-sm text-white/70 md:text-base">Diácono, Experto, Tesoureiro, Mestre de Cerimônias, Guarda do Templo e muito mais.</p>
+            <p className="mt-5 text-sm text-white/70">
+              a partir de <span className="text-3xl font-extrabold text-gold-300 tabular-nums">{money(minPrice(cargos))}</span>
+            </p>
+            <Link to="/colecao/cargos" className="btn btn-gold mt-5">
+              Ver botons de cargo <ArrowRight size={18} />
             </Link>
-            <a href={whatsappLink('Olá, Bodemania! Quero tirar uma dúvida.')} target="_blank" rel="noreferrer" className="btn btn-ghost">
-              <Whatsapp size={18} className="text-ok" /> Falar no WhatsApp
-            </a>
           </div>
-          <div className="mt-12 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
-            {stats.map(([k, v]) => (
-              <div key={v}>
-                <p className="display text-2xl font-semibold text-gold-600 md:text-3xl">{k}</p>
-                <p className="mt-1 text-xs leading-snug text-mute">{v}</p>
-              </div>
-            ))}
+          <PhotoStack items={cargos} />
+        </>
+      ),
+    })
+
+  if (paramentos.length)
+    slides.push({
+      id: 'paramentos',
+      bg: 'bg-gradient-to-br from-gold-50 via-white to-gold-100 text-navy-950',
+      content: (
+        <>
+          <div>
+            <p className="text-xs font-bold tracking-[0.2em] text-gold-700 uppercase">Paramentos</p>
+            <h2 className="mt-3 text-3xl leading-[1.05] font-extrabold md:text-5xl">
+              Conjuntos, punhos
+              <br />e cintos
+            </h2>
+            <p className="mt-3 max-w-sm text-sm text-mute md:text-base">Para a sessão, a posse e o cargo. Peças sob encomenda conforme o rito e a Potência.</p>
+            <p className="mt-5 text-sm text-mute">
+              a partir de <span className="text-3xl font-extrabold text-navy-900 tabular-nums">{money(minPrice(paramentos))}</span>
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link to="/colecao/paramentos" className="btn btn-primary">
+                Ver paramentos <ArrowRight size={18} />
+              </Link>
+              <a href={whatsappLink('Olá, Bodemania! Quero encomendar paramentos.')} target="_blank" rel="noreferrer" className="btn btn-ghost">
+                <Whatsapp size={18} className="text-ok" /> Encomendar
+              </a>
+            </div>
           </div>
-        </m.div>
-        <HeroGallery picks={picks} />
+          <PhotoStack items={[...paramentos, ...presentes]} />
+        </>
+      ),
+    })
+
+  slides.push({
+    id: 'pagamento',
+    bg: 'bg-gradient-to-br from-[#0f5a3a] via-ok to-[#22a56b] text-white',
+    content: (
+      <>
+        <div>
+          <p className="text-xs font-bold tracking-[0.2em] text-white/80 uppercase">Condições Bodemania</p>
+          <h2 className="mt-3 text-3xl leading-[1.05] font-extrabold md:text-5xl">
+            {RULES.pixDiscount * 100}% OFF
+            <br />
+            pagando no Pix
+          </h2>
+          <p className="mt-3 max-w-sm text-sm text-white/80 md:text-base">
+            Ou parcele em até {RULES.maxInstallments}x sem juros no cartão. Frete grátis acima de {money(RULES.freeShippingFrom)}.
+          </p>
+          <Link to="/loja" className="btn mt-6 bg-white text-ok hover:bg-white/90">
+            Aproveitar agora <ArrowRight size={18} />
+          </Link>
+        </div>
+        <div className="grid grid-cols-3 gap-3 text-center">
+          {[
+            [<Pix key="p" size={30} />, `${RULES.pixDiscount * 100}% off`, 'no Pix'],
+            [<Card key="c" size={30} />, `${RULES.maxInstallments}x`, 'sem juros'],
+            [<Truck key="t" size={30} />, 'Frete grátis', `acima de R$ ${RULES.freeShippingFrom}`],
+          ].map(([icon, a, b]) => (
+            <div key={String(a)} className="rounded-xl bg-white/12 p-4 ring-1 ring-white/20 backdrop-blur">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-ok">{icon}</span>
+              <p className="mt-3 text-lg font-extrabold">{a}</p>
+              <p className="text-xs text-white/75">{b}</p>
+            </div>
+          ))}
+        </div>
+      </>
+    ),
+  })
+
+  slides.push({
+    id: '3d',
+    bg: 'bg-[#121317] text-white layers',
+    content: (
+      <>
+        <div>
+          <p className="text-xs font-bold tracking-[0.2em] text-filament uppercase">Impressão 3D · orçamento na hora</p>
+          <h2 className="mt-3 text-3xl leading-[1.05] font-extrabold md:text-5xl">
+            Tem um arquivo 3D?
+            <br />O preço sai em segundos.
+          </h2>
+          <p className="mt-3 max-w-sm text-sm text-white/70 md:text-base">Envie seu STL, escolha material e cor e veja o valor na hora. Produção em 2 a 5 dias úteis.</p>
+          <Link to="/orcamento-3d" className="btn btn-filament mt-6">
+            <Cube size={18} /> Fazer orçamento
+          </Link>
+        </div>
+        <div className="hidden place-items-center md:grid">
+          <span className="grid h-48 w-48 place-items-center rounded-full bg-filament/15 text-filament ring-1 ring-filament/30">
+            <Upload size={64} />
+          </span>
+        </div>
+      </>
+    ),
+  })
+
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const n = slides.length
+  useEffect(() => {
+    if (paused || n < 2) return
+    const t = window.setTimeout(() => setI((x) => (x + 1) % n), 6500)
+    return () => window.clearTimeout(t)
+  }, [i, paused, n])
+  const cur = slides[i % n]
+
+  return (
+    <section className="wrap pt-4 md:pt-6" aria-roledescription="carrossel" aria-label="Destaques">
+      <div className="relative overflow-hidden rounded-2xl" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+        <AnimatePresence mode="wait" initial={false}>
+          <m.div
+            key={cur.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+            className={`grid min-h-[440px] items-center gap-6 px-5 pt-7 pb-10 md:min-h-[400px] md:grid-cols-[1.1fr_1fr] md:gap-8 md:px-14 md:py-12 ${cur.bg}`}
+            aria-roledescription="slide"
+          >
+            {cur.content}
+          </m.div>
+        </AnimatePresence>
+        {n > 1 && (
+          <>
+            <button type="button" onClick={() => setI((x) => (x - 1 + n) % n)} className="absolute top-1/2 left-2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-navy-900 shadow-lg hover:bg-white md:grid" aria-label="Banner anterior">
+              <ChevronLeft size={22} />
+            </button>
+            <button type="button" onClick={() => setI((x) => (x + 1) % n)} className="absolute top-1/2 right-2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-navy-900 shadow-lg hover:bg-white md:grid" aria-label="Próximo banner">
+              <ChevronRight size={22} />
+            </button>
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2">
+              {slides.map((s, k) => (
+                <button key={s.id} type="button" onClick={() => setI(k)} className={`h-2.5 rounded-full transition-all ${k === i % n ? 'w-7 bg-gold' : 'w-2.5 bg-white/60 ring-1 ring-black/10'}`} aria-label={`Banner ${k + 1}`} aria-current={k === i % n} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </section>
   )
@@ -139,24 +205,22 @@ function Hero({ products }: { products: Product[] }) {
 
 /* ───────────────────────── Vantagens ───────────────────────── */
 
-function TrustStrip() {
+function Benefits() {
   const items = [
-    { icon: Truck, title: 'Frete grátis', text: `acima de R$ ${RULES.freeShippingFrom}` },
+    { icon: Truck, title: 'Frete grátis', text: `acima de ${money(RULES.freeShippingFrom)}` },
     { icon: Pix, title: `${RULES.pixDiscount * 100}% off no Pix`, text: 'aprovação na hora' },
     { icon: Card, title: `${RULES.maxInstallments}x sem juros`, text: 'em todos os cartões' },
     { icon: Refresh, title: 'Troca fácil', text: '7 dias para se arrepender' },
-    { icon: Shield, title: 'Compra segura', text: 'dados protegidos (LGPD)' },
+    { icon: Shield, title: 'Compra segura', text: 'site protegido' },
   ]
   return (
-    <section className="wrap relative z-10 -mt-12 md:-mt-14">
-      <div className="no-scrollbar flex snap-x overflow-x-auto rounded-3xl border border-line bg-white/95 shadow-[0_24px_60px_-32px_rgba(13,26,43,.45)] backdrop-blur md:grid md:grid-cols-5 md:overflow-visible">
+    <section className="wrap mt-4">
+      <div className="no-scrollbar flex snap-x overflow-x-auto rounded-xl border border-line bg-white md:grid md:grid-cols-5 md:overflow-visible">
         {items.map(({ icon: Icon, title, text }, i) => (
-          <div key={title} className={`flex min-w-[210px] snap-start items-center gap-3 px-5 py-4 md:min-w-0 md:py-5 ${i > 0 ? 'border-l border-line' : ''}`}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold-50 text-gold-700">
-              <Icon size={20} />
-            </span>
+          <div key={title} className={`flex min-w-[200px] snap-start items-center gap-3 px-4 py-3.5 md:min-w-0 ${i > 0 ? 'border-l border-line' : ''}`}>
+            <Icon size={26} className="shrink-0 text-gold-600" />
             <span>
-              <span className="block text-sm font-semibold">{title}</span>
+              <span className="block text-sm font-bold">{title}</span>
               <span className="block text-xs text-mute">{text}</span>
             </span>
           </div>
@@ -166,325 +230,148 @@ function TrustStrip() {
   )
 }
 
-/* ───────────────────────── Categorias ───────────────────────── */
+/* ───────────────────────── Departamentos ───────────────────────── */
 
-/** Produto preferido como capa de cada categoria (precisa ter foto). Sem foto ou sem produto, vale o primeiro com foto; sem nenhum, a ilustração. */
-const CATEGORY_COVERS: Partial<Record<CategoryId, string>> = {
-  paramentos: 'conjunto-comab-segundo-vigilante',
-  'joias-acessorios': 'boton-esquadro-e-compasso-redondo-azul-bt005a',
-  'presentes-maconicos': 'malhete-trabalhado',
-}
-
-function CategoryCover({ c, products, className }: { c: Category; products: Product[]; className: string }) {
-  const withPhoto = products.filter((p) => p.category === c.id && hasPhoto(p))
-  const cover = withPhoto.find((p) => p.slug === CATEGORY_COVERS[c.id]) ?? withPhoto[0]
-  if (cover) return <ProductImage p={cover} className={className} label={c.name} />
-  return <ProductArt art={c.art} color={c.tone} universe={c.universe} className={className} label={c.name} />
-}
-
-function countLabel(n: number) {
-  return n === 1 ? '1 produto' : `${n} produtos`
-}
-
-function CategoryGroup({ universe, products, large }: { universe: Universe; products: Product[]; large?: boolean }) {
-  const cats = CATEGORIES.filter((c) => c.universe === universe)
+function Departments({ products }: { products: Product[] }) {
+  const items = COLLECTIONS.map((c) => {
+    const list = inCollection(c.id, products)
+    const withPhoto = list.filter(hasPhoto)
+    return { c, count: list.length, cover: withPhoto.find((p) => p.slug === c.cover) ?? withPhoto[0] ?? list[0] }
+  }).filter((x) => x.count > 0)
   return (
-    <div>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <p className={`eyebrow ${universe === '3d' ? 'text-filament' : 'text-gold-600'}`}>{UNIVERSES[universe].name}</p>
-        <Link to={`/loja?u=${universe}`} className="text-xs font-semibold text-navy-700 hover:underline">
-          Ver tudo
-        </Link>
-      </div>
-      <div className={`grid gap-3 md:gap-4 ${large ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5'}`}>
-        {cats.map((c, i) => {
-          const n = products.filter((p) => p.category === c.id && !p.href).length
-          return (
-            <m.div
-              key={c.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.6, delay: i * 0.05, ease: EASE }}
-            >
-              <Link
-                to={`/c/${c.id}`}
-                className="group relative block overflow-hidden rounded-3xl bg-white ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgba(13,26,43,.45)] hover:ring-gold/60"
-              >
-                <div className={large ? 'aspect-[4/5]' : 'aspect-square'}>
-                  <CategoryCover c={c} products={products} className="h-full w-full transition duration-700 ease-out group-hover:scale-[1.05]" />
-                </div>
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-navy-950/85 via-navy-950/35 to-transparent p-4 pt-14 text-white">
-                  <span>
-                    <span className={`block leading-tight font-semibold ${large ? 'text-base md:text-lg' : 'text-sm'}`}>{c.name}</span>
-                    {n > 0 && <span className="mt-0.5 block text-xs text-white/70">{countLabel(n)}</span>}
-                  </span>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur transition group-hover:bg-gold group-hover:text-navy-950">
-                    <ArrowRight size={15} />
-                  </span>
-                </div>
-              </Link>
-            </m.div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function Categories({ products }: { products: Product[] }) {
-  return (
-    <section className="wrap mt-16 md:mt-24">
-      <SectionTitle
-        eyebrow="Navegue por categoria"
-        title="Do Templo à estante"
-        action={
-          <Link to="/loja" className="hidden items-center gap-1 text-sm font-semibold text-navy-700 hover:underline sm:flex">
-            Ver tudo <ArrowRight size={16} />
+    <section className="wrap mt-10 md:mt-12">
+      <Heading title="Compre por departamento" />
+      <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-8 md:px-0">
+        {items.map(({ c, count, cover }) => (
+          <Link key={c.id} to={`/colecao/${c.id}`} className="group flex w-24 shrink-0 flex-col items-center text-center md:w-auto">
+            <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-full border-2 border-line bg-white transition group-hover:border-gold group-hover:shadow-lg">
+              {c.id === 'impressao-3d' && !hasPhoto(cover) ? <Cube size={36} className="text-filament" /> : <ProductImage p={cover} fit="contain" className="h-full w-full p-3 transition duration-500 group-hover:scale-110" />}
+            </span>
+            <span className="mt-2 text-sm leading-tight font-semibold group-hover:text-navy-600">{c.name}</span>
+            <span className="text-[0.7rem] text-mute">{count} itens</span>
           </Link>
-        }
-      />
-      <div className="space-y-10">
-        <CategoryGroup universe="maconaria" products={products} large />
-        <CategoryGroup universe="3d" products={products} />
-      </div>
-    </section>
-  )
-}
-
-/* ───────────────────────── Vitrines ───────────────────────── */
-
-function Grid({ items }: { items: Product[] }) {
-  return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
-      {items.map((p) => (
-        <ProductCard key={p.id} p={p} />
-      ))}
-    </div>
-  )
-}
-
-const SHOWCASE_PICKS = ['conjunto-comab-segundo-vigilante', 'punho-de-veneravel-mestre-comab', 'cinto-em-couro-sintetico']
-
-/** Faixa editorial: paramentos de cargo com fotos reais (só aparece se houver fotos). */
-function Showcase({ products }: { products: Product[] }) {
-  const items = pick(
-    products.filter((p) => p.category === 'paramentos'),
-    SHOWCASE_PICKS,
-    3,
-  )
-  if (items.length < 2) return null
-  return (
-    <section className="wrap mt-16 md:mt-24">
-      <div className="relative isolate grid items-center gap-10 overflow-hidden rounded-[32px] bg-gold-50 p-6 ring-1 ring-gold-100 md:p-12 lg:grid-cols-[1fr_1.15fr]">
-        <div className="absolute -top-32 -right-20 -z-10 h-96 w-96 rounded-full bg-white blur-[90px]" />
-        <div>
-          <p className="eyebrow text-gold-700">Coleção de paramentos</p>
-          <h2 className="display mt-3 text-4xl leading-[1.05] font-semibold text-navy-950 md:text-5xl">
-            Para a sessão, <span className="text-gold-deep italic">o cargo e a posse.</span>
-          </h2>
-          <p className="mt-4 max-w-md text-mute">
-            Conjuntos, punhos e acessórios confeccionados com cetim, galão e bordado dourado. Peças sob encomenda conforme o rito e a Potência.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link to="/c/paramentos" className="btn btn-primary">
-              Ver paramentos <ArrowRight size={18} />
-            </Link>
-            <a href={whatsappLink('Olá, Bodemania! Quero encomendar paramentos.')} target="_blank" rel="noreferrer" className="btn btn-ghost">
-              <Whatsapp size={18} className="text-ok" /> Encomendar
-            </a>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 md:gap-4">
-          {items.map((p, i) => (
-            <Link
-              key={p.id}
-              to={`/p/${p.slug}`}
-              className={`group relative block overflow-hidden rounded-3xl bg-white shadow-[0_24px_50px_-32px_rgba(13,26,43,.4)] ring-1 ring-line transition duration-300 hover:-translate-y-1 ${i === 0 ? 'row-span-2' : 'aspect-square'}`}
-            >
-              <ProductImage
-                p={p}
-                fit={i === 0 ? 'contain' : 'cover'}
-                className={`h-full w-full transition duration-700 ease-out group-hover:scale-[1.05] ${i === 0 ? 'p-4' : ''}`}
-              />
-              <span className="absolute inset-x-2 bottom-2 rounded-xl bg-white/90 px-3 py-2 text-navy-950 ring-1 ring-line backdrop-blur md:inset-x-3 md:bottom-3">
-                <span className="block truncate text-xs font-semibold md:text-sm">{p.name}</span>
-                <span className="block text-xs font-bold text-gold-700 tabular-nums">{money(p.price)}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function QuoteBanner() {
-  const steps = [
-    { icon: Upload, title: 'Envie o arquivo', text: 'STL de até 50 MB — ou descreva a peça' },
-    { icon: Sparkle, title: 'Veja o preço na hora', text: 'material, cor, qualidade e quantidade' },
-    { icon: Box, title: 'Receba em casa', text: 'produção em 2–5 dias úteis' },
-  ]
-  return (
-    <section className="wrap mt-16 md:mt-24">
-      <div className="relative isolate overflow-hidden rounded-[32px] bg-[#121317] px-6 py-10 text-white md:px-12 md:py-14">
-        <div className="layers absolute inset-0 -z-10" />
-        <div className="absolute top-1/2 -right-20 -z-10 h-96 w-96 -translate-y-1/2 rounded-full bg-filament/30 blur-3xl" />
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-          <div>
-            <p className="eyebrow text-filament">Universo 3D · Orçamento instantâneo</p>
-            <h2 className="display mt-3 text-4xl leading-[1.05] font-semibold md:text-5xl">
-              Tem um arquivo 3D? <br className="hidden sm:block" />O preço sai em segundos.
-            </h2>
-            <p className="mt-4 max-w-lg text-white/70">
-              Nosso orçamento lê o seu STL direto no navegador, calcula volume e medidas e mostra o valor em 5 materiais. Sem esperar resposta de e-mail.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <Link to="/orcamento-3d" className="btn btn-filament">
-                <Cube size={18} /> Fazer orçamento agora
-              </Link>
-              <Link to="/p/modelagem-3d-sob-medida" className="btn border border-white/20 text-white hover:bg-white/10">
-                Não tenho arquivo
-              </Link>
-            </div>
-          </div>
-          <ol className="grid gap-3">
-            {steps.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[.04] p-4 backdrop-blur">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-filament/15 text-filament">
-                  <Icon size={22} />
-                </span>
-                <span>
-                  <span className="block font-semibold">
-                    <span className="mr-2 text-white/40 tabular-nums">0{i + 1}</span>
-                    {title}
-                  </span>
-                  <span className="text-sm text-white/60">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function LithoBanner() {
-  return (
-    <section className="wrap mt-16 md:mt-24">
-      <div className="grid overflow-hidden rounded-[32px] border border-line bg-white md:grid-cols-2">
-        <div className="relative aspect-[4/3] md:aspect-auto">
-          <ProductArt art="lithophane" color="#f3eadb" universe="3d" className="absolute inset-0 h-full w-full" label="Luminária com foto" />
-        </div>
-        <div className="p-7 md:p-12">
-          <p className="eyebrow text-gold-600">Presente que emociona</p>
-          <h2 className="display mt-3 text-3xl leading-tight font-semibold md:text-[2.6rem]">A foto aparece quando a luz acende.</h2>
-          <p className="mt-4 text-mute">
-            Envie uma foto da família, do casamento ou da sua iniciação. Transformamos em uma luminária lithophane — apagada é uma escultura branca; acesa, a lembrança surge em detalhes.
-          </p>
-          <ul className="mt-5 space-y-2 text-sm">
-            {['Prévia aprovada por WhatsApp antes de imprimir', 'Base de LED inclusa', 'Embalagem para presente'].map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <span className="grid h-5 w-5 place-items-center rounded-full bg-ok-50 text-ok">✓</span>
-                {t}
-              </li>
-            ))}
-          </ul>
-          <Link to="/p/luminaria-lithophane-foto" className="btn btn-primary mt-7">
-            <Gift size={18} /> Criar a minha
-          </Link>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function HowItWorks() {
-  const steps = [
-    ['Escolha', 'Produto pronto, personalizado ou orçamento do seu arquivo.'],
-    ['Pague', `Pix com ${RULES.pixDiscount * 100}% off, cartão em até ${RULES.maxInstallments}x ou boleto.`],
-    ['Produzimos', 'Bordado, gravado ou impresso — conferido peça a peça.'],
-    ['Entregamos', 'Correios com rastreio para todo o Brasil.'],
-  ]
-  return (
-    <section className="wrap mt-16 md:mt-24">
-      <SectionTitle eyebrow="Do clique à sua porta" title="Como funciona" />
-      <div className="relative grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map(([t, d], i) => (
-          <div key={t} className="group rounded-3xl border border-line bg-white p-6 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgba(13,26,43,.4)]">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-navy-900 font-semibold text-gold-300 tabular-nums">0{i + 1}</span>
-            <h3 className="mt-5 text-lg font-semibold">{t}</h3>
-            <p className="mt-1 text-sm text-mute">{d}</p>
-          </div>
         ))}
       </div>
     </section>
   )
 }
 
-function ForLodges() {
+/* ───────────────────────── Prateleiras ───────────────────────── */
+
+function Heading({ title, to, sub }: { title: string; to?: string; sub?: string }) {
   return (
-    <section className="wrap mt-16 mb-4 md:mt-24">
-      <div className="relative isolate grid items-center gap-8 overflow-hidden rounded-[32px] bg-gold-50 p-7 ring-1 ring-gold-100 md:grid-cols-[auto_1fr_auto] md:p-12">
-        <svg viewBox="0 0 100 100" className="h-24 w-24 md:h-32 md:w-32" aria-hidden>
-          <Goat fill="#0d1a2b" eye="#f4e7c4" />
-        </svg>
-        <div>
-          <p className="eyebrow text-gold-700">Para Lojas, Potências e eventos</p>
-          <h2 className="display mt-2 text-3xl leading-tight font-semibold md:text-4xl">Compras em quantidade e brindes personalizados.</h2>
-          <p className="mt-3 max-w-xl text-mute">
-            Botons e joias de cargo para toda a diretoria, lembranças para sessões brancas e presentes de posse. Condições especiais para a Loja.
-          </p>
+    <div className="mb-4 flex items-end justify-between gap-4 border-b border-line pb-2">
+      <div>
+        <h2 className="text-xl font-extrabold tracking-tight text-navy-950 md:text-2xl">{title}</h2>
+        {sub && <p className="text-sm text-mute">{sub}</p>}
+      </div>
+      {to && (
+        <Link to={to} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-navy-600 hover:underline">
+          Ver todos <ArrowRight size={15} />
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function Shelf({ title, sub, to, items }: { title: string; sub?: string; to?: string; items: Product[] }) {
+  const row = useRef<HTMLDivElement>(null)
+  if (!items.length) return null
+  const scroll = (dir: 1 | -1) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.85, behavior: 'smooth' })
+  return (
+    <section className="wrap mt-10 md:mt-12">
+      <Heading title={title} sub={sub} to={to} />
+      <div className="relative">
+        <div ref={row} className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+          {items.map((p) => (
+            <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] md:w-[23.5%] lg:w-[calc((100%-4*0.75rem)/5)]">
+              <ProductCard p={p} compact />
+            </div>
+          ))}
         </div>
-        <a href={whatsappLink('Olá, Bodemania! Quero um orçamento para a minha Loja.')} target="_blank" rel="noreferrer" className="btn btn-primary">
-          <Whatsapp size={18} /> Pedir orçamento
-        </a>
+        {items.length > 5 && (
+          <>
+            <button type="button" onClick={() => scroll(-1)} className="absolute top-[35%] -left-4 hidden h-10 w-10 place-items-center rounded-full border border-line bg-white shadow-md hover:bg-paper lg:grid" aria-label={`Voltar em ${title}`}>
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" onClick={() => scroll(1)} className="absolute top-[35%] -right-4 hidden h-10 w-10 place-items-center rounded-full border border-line bg-white shadow-md hover:bg-paper lg:grid" aria-label={`Avançar em ${title}`}>
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
       </div>
     </section>
   )
 }
 
+function PromoBanners({ products }: { products: Product[] }) {
+  const lodge = photosFirst(inCollection('cargos', products)).slice(0, 3)
+  return (
+    <section className="wrap mt-10 grid gap-4 md:mt-12 md:grid-cols-2">
+      <div className="flex items-center justify-between gap-4 overflow-hidden rounded-2xl bg-navy-900 p-6 text-white md:p-8">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold tracking-widest text-gold-300 uppercase">Para Lojas e Potências</p>
+          <h3 className="mt-2 text-2xl leading-tight font-extrabold">Kit de cargos para toda a diretoria</h3>
+          <p className="mt-2 text-sm text-white/70">Compras em quantidade com condição especial.</p>
+          <a href={whatsappLink('Olá, Bodemania! Quero um orçamento para a minha Loja.')} target="_blank" rel="noreferrer" className="btn btn-gold btn-sm mt-4">
+            <Whatsapp size={16} /> Pedir orçamento
+          </a>
+        </div>
+        <div className="hidden shrink-0 grid-cols-2 gap-2 sm:grid">
+          {lodge.slice(0, 2).map((p, i) => (
+            <span key={p.id} className={`grid h-24 w-24 place-items-center rounded-xl bg-white shadow-xl xl:h-28 xl:w-28 ${i === 1 ? 'translate-y-4' : '-translate-y-2'}`}>
+              <ProductImage p={p} fit="contain" className="h-full w-full p-2" />
+            </span>
+          ))}
+        </div>
+      </div>
+      <Link to="/orcamento-3d" className="layers group relative flex items-center overflow-hidden rounded-2xl bg-[#121317] p-6 text-white md:p-8">
+        <div className="absolute -right-16 -bottom-16 h-64 w-64 rounded-full bg-filament/30 blur-3xl" />
+        <div className="relative max-w-[70%]">
+          <p className="text-xs font-bold tracking-widest text-filament uppercase">Ateliê 3D</p>
+          <h3 className="mt-2 text-2xl leading-tight font-extrabold">Imprima o seu arquivo ou peça uma peça sob medida</h3>
+          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-filament group-hover:underline">
+            Orçamento instantâneo <ArrowRight size={16} />
+          </span>
+        </div>
+        <Cube size={88} className="absolute right-6 text-filament/80 transition group-hover:rotate-12" />
+      </Link>
+    </section>
+  )
+}
+
+/* ───────────────────────── Página ───────────────────────── */
+
 export default function Home() {
   const products = useProducts()
   const status = useCatalogStatus()
-  const shelf = products.filter((p) => !p.href)
-  const featured = [...shelf.filter((p) => p.badge === 'Mais vendido'), ...shelf.filter((p) => p.badge !== 'Mais vendido')].slice(0, 8)
-  const gifts = shelf.filter((p) => p.category === 'presentes-maconicos').slice(0, 4)
+  const shelf = useMemo(() => products.filter((p) => !p.href), [products])
+  const col = (id: CollectionId) => photosFirst(inCollection(id, products)).slice(0, 15)
+  const highlights = useMemo(() => {
+    const flagged = shelf.filter((p) => p.badge === 'Mais vendido' || p.badge === 'Novo' || p.compareAt)
+    const featured = [...flagged, ...photosFirst(inCollection('paramentos', shelf)), ...photosFirst(inCollection('presentes', shelf)), ...photosFirst(shelf)]
+    return photosFirst([...new Map(featured.map((p) => [p.id, p])).values()]).slice(0, 15)
+  }, [shelf])
+
+  if (!products.length)
+    return (
+      <div className="wrap py-10">
+        <CatalogPlaceholder status={status} />
+      </div>
+    )
+
   return (
     <>
-      <Hero products={products} />
-      <TrustStrip />
-      <Categories products={products} />
-      <section className="wrap mt-16 md:mt-24">
-        <SectionTitle
-          eyebrow="Escolhidos a dedo"
-          title="Destaques da coleção"
-          action={
-            <Link to="/loja" className="hidden items-center gap-1 text-sm font-semibold text-navy-700 hover:underline sm:flex">
-              Ver todos <ArrowRight size={16} />
-            </Link>
-          }
-        />
-        {products.length ? <Grid items={featured} /> : <CatalogPlaceholder status={status} />}
-      </section>
-      <Showcase products={products} />
-      <section className="wrap mt-16 md:mt-24">
-        <SectionTitle
-          eyebrow="Para presentear um Irmão"
-          title="Presentes com significado"
-          action={
-            <Link to="/c/presentes-maconicos" className="hidden items-center gap-1 text-sm font-semibold text-navy-700 hover:underline sm:flex">
-              Ver presentes <ArrowRight size={16} />
-            </Link>
-          }
-        />
-        {gifts.length ? <Grid items={gifts} /> : null}
-      </section>
-      <QuoteBanner />
-      <LithoBanner />
-      <HowItWorks />
-      <ForLodges />
+      <HeroCarousel products={shelf} />
+      <Benefits />
+      <Departments products={shelf} />
+      <Shelf title="Destaques da loja" sub="Os mais procurados pelos Irmãos" to="/loja" items={highlights} />
+      <Shelf title="Botons de cargo" sub="Para toda a diretoria da Loja" to="/colecao/cargos" items={col('cargos')} />
+      <PromoBanners products={shelf} />
+      <Shelf title="Paramentos e presentes" to="/colecao/paramentos" items={[...col('paramentos'), ...col('presentes')]} />
+      <Shelf title="DeMolay" to="/colecao/demolay" items={col('demolay')} />
+      <Shelf title="Arco-Íris e Filhas de Jó" to="/colecao/arco-iris" items={[...col('arco-iris'), ...col('filhas-de-jo')]} />
+      <Shelf title="Impressão 3D" sub="Decoração, utilidades e peças sob medida" to="/colecao/impressao-3d" items={col('impressao-3d')} />
     </>
   )
 }

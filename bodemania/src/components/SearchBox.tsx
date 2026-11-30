@@ -45,7 +45,6 @@ export default function SearchBox({ autoFocus, onDone }: { autoFocus?: boolean; 
         if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false)
       }}
     >
-      <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-mute" />
       <input
         type="search"
         value={q}
@@ -55,17 +54,20 @@ export default function SearchBox({ autoFocus, onDone }: { autoFocus?: boolean; 
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
-        placeholder="Buscar avental, anel, vaso, chaveiro…"
+        placeholder="O que você procura? Ex.: boton diácono, conjunto, DeMolay…"
         aria-label="Buscar produtos"
-        className="h-11 w-full rounded-full border border-line-2 bg-white pr-4 pl-11 text-base placeholder:text-mute-2 focus:border-navy-700 focus:ring-4 focus:ring-navy-700/10 focus:outline-none"
+        className="h-12 w-full rounded-lg border-2 border-line-2 bg-white pr-14 pl-4 text-base placeholder:text-mute-2 focus:border-navy-700 focus:outline-none"
       />
+      <button type="submit" className="absolute top-1 right-1 bottom-1 grid w-11 place-items-center rounded-md bg-navy-900 text-white hover:bg-navy-700" aria-label="Buscar">
+        <Search size={19} />
+      </button>
       {open && q.trim().length > 1 && (
-        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-line bg-white shadow-xl">
+        <div className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-xl border border-line bg-white shadow-xl">
           {results.length ? (
             <>
               {results.map((p) => (
                 <button key={p.id} type="button" onClick={() => go(p.href ?? `/p/${p.slug}`)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-paper">
-                  <ProductImage p={p} className="h-11 w-11 shrink-0 rounded-lg" />
+                  <ProductImage p={p} fit="contain" className="h-11 w-11 shrink-0 rounded-lg bg-white ring-1 ring-line" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="text-xs text-mute">{categoryById(p.category)?.name}</span>

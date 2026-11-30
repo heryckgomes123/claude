@@ -1,6 +1,7 @@
 import type { ArtKey } from '../components/ProductArt'
 import { createStore } from '../state/createStore'
 import { SEED_PRODUCTS } from './seedProducts'
+import { DEMO_REAL_PRODUCTS } from './demoCatalog'
 import { BACKEND } from '../config/env'
 
 export type Universe = 'maconaria' | '3d'
@@ -82,9 +83,17 @@ export const CATEGORIES: Category[] = [
   { id: 'servicos-3d', name: 'Serviços 3D', universe: '3d', blurb: 'Imprima seu arquivo ou peça um projeto', art: 'servico', tone: '#ff5a36' },
 ]
 
+const CATEGORIES_3D = new Set<CategoryId>(['colecionaveis', 'casa-decoracao', 'utilidades', 'personalizados', 'servicos-3d'])
+
+/**
+ * Catálogo da demonstração: os produtos reais da loja (com fotos) + os exemplos do universo 3D.
+ * Edições feitas no painel da demonstração são aplicadas por cima (ver api/local.ts).
+ */
+export const DEMO_PRODUCTS: Product[] = [...DEMO_REAL_PRODUCTS, ...SEED_PRODUCTS.filter((p) => CATEGORIES_3D.has(p.category))]
+
 /** Catálogo em memória. Em produção é carregado do banco; no modo demonstração (ou enquanto carrega) usa o catálogo de exemplo. */
 export const catalogStore = createStore({
-  products: (BACKEND === 'supabase' ? [] : SEED_PRODUCTS) as Product[],
+  products: (BACKEND === 'supabase' ? [] : DEMO_PRODUCTS) as Product[],
   status: (BACKEND === 'supabase' ? 'loading' : 'ready') as 'loading' | 'ready' | 'error',
 })
 

@@ -18,10 +18,10 @@
 
 @theme {
   /* Papel / superfícies */
-  --color-paper: #f7f6f2;
-  --color-paper-2: #efede6;
-  --color-line: #e5e2d9;
-  --color-line-2: #d5d0c3;
+  --color-paper: #f3f4f6;
+  --color-paper-2: #e9ebef;
+  --color-line: #e2e5ea;
+  --color-line-2: #ccd1d9;
 
   /* Azul de loja (base institucional) */
   --color-navy-950: #070e18;
@@ -120,7 +120,12 @@
     }
   }
 
+  /* Títulos: sans, firmes, como em loja. A serifada fica só nos banners da marca (.serif). */
   .display {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
+  }
+  .serif {
     font-family: var(--font-display);
     font-optical-sizing: auto;
     letter-spacing: -0.02em;
@@ -139,7 +144,7 @@
     gap: 0.5rem;
     min-height: 48px;
     padding: 0 1.4rem;
-    border-radius: 999px;
+    border-radius: 10px;
     font-weight: 600;
     font-size: 0.95rem;
     line-height: 1;
@@ -191,6 +196,15 @@
   .btn-ghost:hover:not(:disabled) {
     border-color: var(--color-navy-900);
   }
+  /* Botão de compra (verde de "comprar", padrão de e-commerce brasileiro) */
+  .btn-buy {
+    background: var(--color-ok);
+    color: #fff;
+    box-shadow: 0 10px 24px -14px rgb(27 138 87 / 0.9);
+  }
+  .btn-buy:hover:not(:disabled) {
+    background: #157148;
+  }
   .btn-sm {
     min-height: 38px;
     padding: 0 1rem;
@@ -200,7 +214,7 @@
   .card {
     background: #fff;
     border: 1px solid var(--color-line);
-    border-radius: 20px;
+    border-radius: 14px;
   }
 
   .field {
@@ -208,7 +222,7 @@
     width: 100%;
     min-height: 50px;
     padding: 0.75rem 0.95rem;
-    border-radius: 14px;
+    border-radius: 10px;
     background: #fff;
     border: 1px solid var(--color-line-2);
     color: var(--color-ink);

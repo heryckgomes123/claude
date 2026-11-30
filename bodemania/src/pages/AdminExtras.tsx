@@ -33,7 +33,7 @@ export function AdminCoupons() {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="display text-3xl font-semibold">Cupons</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 md:text-[1.7rem]">Cupons</h1>
         <button type="button" className="btn btn-primary btn-sm" onClick={() => (setKind('percent'), setValue('10'), setDraft({ ...EMPTY }))}>
           Novo cupom
         </button>
@@ -41,7 +41,7 @@ export function AdminCoupons() {
 
       {draft && (
         <form
-          className="mt-5 grid gap-4 rounded-3xl border border-line bg-white p-5 md:grid-cols-2"
+          className="mt-5 grid gap-4 rounded-xl border border-line bg-white p-5 md:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault()
             const v = num(value)
@@ -73,7 +73,7 @@ export function AdminCoupons() {
         </form>
       )}
 
-      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-white">
+      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="text-left text-xs text-mute">
             <tr className="border-b border-line">
@@ -128,9 +128,9 @@ export function AdminCustomers() {
   }, [])
   return (
     <div>
-      <h1 className="display text-3xl font-semibold">Clientes</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 md:text-[1.7rem]">Clientes</h1>
       <p className="mt-1 text-sm text-mute">{rows.length} cadastros</p>
-      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-white">
+      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full min-w-[560px] text-sm">
           <thead className="text-left text-xs text-mute">
             <tr className="border-b border-line">

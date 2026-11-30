@@ -51,7 +51,7 @@ function ProductView({ slug }: { slug: string }) {
   ]
   const slide = (sl: SlideT, className: string) =>
     sl.kind === 'photo' ? (
-      <img src={sl.src} alt={sl.alt} className={`object-cover ${className}`} />
+      <img src={sl.src} alt={sl.alt} className={`bg-white object-contain ${className}`} />
     ) : (
       <ProductArt art={p.art} color={color} universe={universe} view={sl.view} className={className} label={p.name} />
     )
@@ -68,7 +68,8 @@ function ProductView({ slug }: { slug: string }) {
       products
         .filter((x) => x.category === p.category && x.id !== p.id)
         .concat(products.filter((x) => universeOf(x) === universe && x.category !== p.category))
-        .slice(0, 4),
+        .filter((x) => !x.href)
+        .slice(0, 10),
     [products, p, universe],
   )
 
@@ -150,14 +151,14 @@ function ProductView({ slug }: { slug: string }) {
         <div className="lg:sticky lg:top-36 lg:self-start">
           <div
             ref={galleryRef}
-            className="no-scrollbar -mx-4 flex snap-x snap-mandatory overflow-x-auto sm:mx-0 sm:overflow-hidden sm:rounded-[28px]"
+            className="no-scrollbar -mx-4 flex snap-x snap-mandatory overflow-x-auto bg-white sm:mx-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line"
             onScroll={(e) => {
               const el = e.currentTarget
               setView(Math.round(el.scrollLeft / el.clientWidth))
             }}
           >
             {slides.map((sl, v) => (
-              <div key={v} className={`relative aspect-square w-full shrink-0 snap-center bg-paper-2 ${v !== view ? 'sm:hidden' : ''}`}>
+              <div key={v} className={`relative aspect-square w-full shrink-0 snap-center bg-white ${v !== view ? 'sm:hidden' : ''}`}>
                 {slide(sl, 'h-full w-full')}
                 {p.badge && v === 0 && (
                   <span className="absolute top-4 left-4">
@@ -195,7 +196,7 @@ function ProductView({ slug }: { slug: string }) {
             {cat.name}
           </Link>
           <div className="mt-2 flex items-start justify-between gap-4">
-            <h1 className="display text-[1.9rem] leading-[1.1] font-semibold md:text-[2.6rem]">{p.name}</h1>
+            <h1 className="text-2xl leading-tight font-bold tracking-tight text-navy-950 md:text-[2rem]">{p.name}</h1>
             <button
               type="button"
               onClick={() => toggleFav(p.id)}
@@ -353,10 +354,10 @@ function ProductView({ slug }: { slug: string }) {
             <div className="hidden gap-3 lg:flex">
               <QtyStepper value={qty} onChange={setQty} />
               <button type="button" className="btn btn-ghost flex-1" onClick={() => add(false)}>
-                <Bag size={18} /> Adicionar
+                Adicionar ao carrinho
               </button>
-              <button type="button" className="btn btn-primary flex-1" onClick={() => add(true)}>
-                Comprar agora
+              <button type="button" className="btn btn-buy flex-1" onClick={() => add(true)}>
+                <Bag size={18} /> Comprar agora
               </button>
             </div>
             <div className="flex items-center gap-3 lg:hidden">
@@ -463,8 +464,8 @@ function ProductView({ slug }: { slug: string }) {
 
       {related.length > 0 && (
         <section className="mt-16">
-          <h2 className="display mb-6 text-2xl font-semibold md:text-3xl">Você também pode gostar</h2>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-4">
+          <h2 className="mb-4 border-b border-line pb-2 text-xl font-extrabold tracking-tight text-navy-950 md:text-2xl">Você também pode gostar</h2>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4 xl:grid-cols-5">
             {related.map((r) => (
               <ProductCard key={r.id} p={r} />
             ))}
@@ -482,7 +483,7 @@ function ProductView({ slug }: { slug: string }) {
           <button type="button" className="btn btn-ghost !px-4" onClick={() => add(false)} aria-label="Adicionar ao carrinho">
             <Bag size={20} />
           </button>
-          <button type="button" className="btn btn-primary flex-1" onClick={() => add(true)}>
+          <button type="button" className="btn btn-buy flex-1" onClick={() => add(true)}>
             Comprar
           </button>
         </div>

@@ -1,6 +1,7 @@
 import { LazyMotion, domAnimation } from 'framer-motion'
 import { useEffect, type ReactNode } from 'react'
 import { categoryById, type CategoryId } from './data/catalog'
+import { collectionById, type CollectionId } from './data/collections'
 import { setPageMeta } from './lib/seo'
 import { trackPage } from './lib/analytics'
 import { match, useRoute, useScrollTop } from './router'
@@ -24,9 +25,11 @@ import Quote3D from './pages/Quote3D'
 
 function resolve(path: string): { page: ReactNode; title?: string } {
   if (path === '/') return { page: <Home /> }
+  if (path === '/admin' || path.startsWith('/admin/')) return { page: null, title: 'Painel da loja' }
   if (path === '/loja') return { page: <Catalog />, title: 'Loja' }
   let p: Record<string, string> | null
   if ((p = match('/c/:cat', path)) && categoryById(p.cat)) return { page: <Catalog key={p.cat} category={p.cat as CategoryId} />, title: categoryById(p.cat)!.name }
+  if ((p = match('/colecao/:id', path)) && collectionById(p.id)) return { page: <Catalog key={p.id} collection={p.id as CollectionId} />, title: collectionById(p.id)!.name }
   if ((p = match('/p/:slug', path))) return { page: <ProductPage slug={p.slug} />, title: undefined }
   if (path === '/carrinho') return { page: <CartPage />, title: 'Carrinho' }
   if (path === '/checkout') return { page: <Checkout />, title: 'Finalizar compra' }
@@ -57,10 +60,10 @@ export default function App() {
     trackPage(path)
   }, [title, path])
 
-  if (path === '/admin')
+  if (path === '/admin' || path.startsWith('/admin/'))
     return (
       <LazyMotion features={domAnimation} strict>
-        <Admin />
+        <Admin section={path.split('/')[2] ?? ''} />
         <Toasts />
       </LazyMotion>
     )

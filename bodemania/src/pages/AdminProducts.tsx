@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import { CATEGORIES, useProducts, type Product } from '../data/catalog'
-import { money } from '../lib/format'
-import { resizeImage } from '../lib/image'
-import { addPhotos, hasBundledPhotos, photoStore, removePhoto, storedPhotosBytes } from '../state/photos'
+import { CATEGORIES, type Product } from '../data/catalog'
+import { money, normalize } from '../lib/format'
+import { hasBundledPhotos } from '../state/photos'
 import { messageOf, toast } from '../state/shop'
-import { Link } from '../router'
-import { Plus, Trash, Upload } from '../components/Icons'
+import { Link, useRoute } from '../router'
+import { Plus, Search, Trash, Upload } from '../components/Icons'
 import ProductImage from '../components/ProductImage'
 import { Field } from '../components/ui'
+import { AdminTitle } from './AdminShared'
 
 export function AdminProducts() {
-  return api.mode === 'supabase' ? <DbProducts /> : <LocalPhotos />
+  return <DbProducts />
 }
+
+type View = 'todos' | 'ativos' | 'inativos' | 'semfoto' | 'estoque'
 
 const num = (v: string) => {
   const n = Number(String(v).replace(',', '.'))
@@ -24,9 +26,11 @@ const num = (v: string) => {
 function DbProducts() {
   const [list, setList] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const { query } = useRoute()
   const [q, setQ] = useState('')
+  const [view, setView] = useState<View>('todos')
   const [editing, setEditing] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(query.get('novo') === '1')
   const reload = async () => {
     try {
       setList(await api.admin.loadProducts())
@@ -38,22 +42,32 @@ function DbProducts() {
   }
   useEffect(() => void reload(), [])
 
-  const shown = useMemo(() => list.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.toLowerCase())), [list, q])
-  const lowStock = list.filter((p) => p.active !== false && p.stock !== undefined && p.stock <= 3).length
+  const hasPhoto = (p: Product) => !!p.images?.length || hasBundledPhotos(p.slug)
+  const isLow = (p: Product) => p.active !== false && p.stock !== undefined && p.stock <= 3
+  const VIEWS: [View, string, (p: Product) => boolean][] = [
+    ['todos', 'Todos', () => true],
+    ['ativos', 'Na loja', (p) => p.active !== false],
+    ['inativos', 'Inativos', (p) => p.active === false],
+    ['semfoto', 'Sem foto', (p) => !hasPhoto(p) && !p.href],
+    ['estoque', 'Estoque baixo', isLow],
+  ]
+  const test = VIEWS.find((v) => v[0] === view)![2]
+  const shown = useMemo(() => {
+    const term = normalize(q.trim())
+    return list.filter((p) => test(p) && (!term || normalize(`${p.name} ${p.slug}`).includes(term)))
+  }, [list, q, view])
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="display text-3xl font-semibold">Produtos</h1>
-          <p className="mt-1 text-sm text-mute">
-            {list.length} produtos{lowStock > 0 && <span className="font-semibold text-filament-600"> · {lowStock} com estoque baixo</span>}. Produto inativo não aparece na loja.
-          </p>
-        </div>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>
-          <Plus size={16} /> Novo produto
-        </button>
-      </div>
+      <AdminTitle
+        title="Produtos"
+        sub="Produto inativo não aparece na loja. Mude preço e estoque direto na lista; clique no nome para editar tudo."
+        action={
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>
+            <Plus size={16} /> Novo produto
+          </button>
+        }
+      />
 
       {creating && (
         <NewProduct
@@ -66,10 +80,23 @@ function DbProducts() {
         />
       )}
 
-      <input className="field mt-5 max-w-sm" placeholder="Buscar produto…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar produto" />
+      <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+          {VIEWS.map(([id, label, t]) => (
+            <button key={id} type="button" className="chip !rounded-lg" aria-pressed={view === id} onClick={() => setView(id)}>
+              {label} · {list.filter(t).length}
+            </button>
+          ))}
+        </div>
+        <label className="relative md:w-72">
+          <Search size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
+          <input className="field !min-h-10 !pl-9 text-sm" placeholder="Buscar produto…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar produto" />
+        </label>
+      </div>
 
-      <div className="mt-4 space-y-3">
-        {loading && <p className="rounded-3xl border border-line bg-white p-10 text-center text-sm text-mute">Carregando produtos…</p>}
+      <div className="mt-4 space-y-2">
+        {loading && <p className="rounded-xl border border-line bg-white p-10 text-center text-sm text-mute">Carregando produtos…</p>}
+        {!loading && !shown.length && <p className="rounded-xl border border-dashed border-line-2 p-10 text-center text-sm text-mute">Nenhum produto nesse filtro.</p>}
         {shown.map((p) => (
           <ProductRow key={p.id} p={p} open={editing === p.id} onToggle={() => setEditing(editing === p.id ? '' : p.id)} onChanged={reload} />
         ))}
@@ -85,7 +112,7 @@ function NewProduct({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
   const [busy, setBusy] = useState(false)
   return (
     <form
-      className="mt-5 grid gap-4 rounded-3xl border border-line bg-white p-5 md:grid-cols-[2fr_1.5fr_1fr_auto] md:items-end"
+      className="mt-5 grid gap-4 rounded-xl border border-line bg-white p-5 md:grid-cols-[2fr_1.5fr_1fr_auto] md:items-end"
       onSubmit={async (e) => {
         e.preventDefault()
         const p = num(price)
@@ -149,15 +176,15 @@ function ProductRow({ p, open, onToggle, onChanged }: { p: Product; open: boolea
   }
 
   return (
-    <div className={`rounded-3xl border bg-white ${p.active === false ? 'border-dashed border-line-2 opacity-90' : 'border-line'}`}>
+    <div className={`rounded-xl border bg-white ${p.active === false ? 'border-dashed border-line-2 opacity-90' : 'border-line'}`}>
       <div className="flex flex-wrap items-center gap-3 p-3 md:p-4">
-        <ProductImage p={p} className="h-14 w-14 shrink-0 rounded-xl" />
+        <ProductImage p={p} fit="contain" className="h-14 w-14 shrink-0 rounded-lg bg-white ring-1 ring-line" />
         <div className="min-w-[10rem] flex-1">
           <button type="button" onClick={onToggle} className="line-clamp-2 text-left text-sm leading-snug font-semibold hover:underline" aria-expanded={open}>
             {p.name}
           </button>
           <p className="text-xs text-mute">
-            {CATEGORIES.find((c) => c.id === p.category)?.name} · {p.images?.length ?? 0} foto(s)
+            {CATEGORIES.find((c) => c.id === p.category)?.name} · {p.images?.length ? `${p.images.length} foto(s)` : hasBundledPhotos(p.slug) ? 'fotos da pasta do site' : 'sem foto'}
             {p.stock !== undefined && p.stock <= 3 && <span className="font-semibold text-filament-600"> · estoque baixo</span>}
           </p>
         </div>
@@ -380,80 +407,6 @@ function ProductEditor({ p, onChanged }: { p: Product; onChanged: () => Promise<
           </Link>
         )}
         <span className="text-xs text-mute">Preço atual {money(p.price)}</span>
-      </div>
-    </div>
-  )
-}
-
-// ───────────────────────── Demonstração: fotos só neste navegador ─────────────────────────
-
-function LocalPhotos() {
-  const byId = photoStore.use((s) => s.byId)
-  const products = useProducts()
-  const [busy, setBusy] = useState('')
-  const usedMb = storedPhotosBytes() / 1_000_000
-
-  const upload = async (productId: string, files: FileList | null) => {
-    if (!files?.length) return
-    setBusy(productId)
-    try {
-      const urls: string[] = []
-      for (const f of Array.from(files)) urls.push(await resizeImage(f, 1000))
-      addPhotos(productId, urls)
-      toast(urls.length === 1 ? 'Foto adicionada' : `${urls.length} fotos adicionadas`)
-    } catch (e) {
-      toast(messageOf(e), 'err')
-    } finally {
-      setBusy('')
-    }
-  }
-
-  return (
-    <div>
-      <h1 className="display text-3xl font-semibold">Produtos e fotos</h1>
-      <div className="mt-3 max-w-3xl space-y-1 text-sm text-mute">
-        <p>Tire as fotos com o celular e envie aqui: elas aparecem na hora na loja. A primeira foto é a capa.</p>
-        <p>
-          Na demonstração, as fotos ficam guardadas só neste navegador (usado: {usedMb.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} de ~4,5 MB). No site de verdade
-          (com banco de dados) elas ficam salvas para todos os clientes.
-        </p>
-      </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {products.map((p) => {
-          const mine = byId[p.id] ?? []
-          return (
-            <div key={p.id} className="flex flex-col gap-3 rounded-3xl border border-line bg-white p-4">
-              <div className="flex items-center gap-3">
-                <ProductImage p={p} className="h-14 w-14 shrink-0 rounded-xl" />
-                <div className="min-w-0 flex-1">
-                  <Link to={p.href ?? `/p/${p.slug}`} className="line-clamp-2 text-sm leading-snug font-semibold hover:underline">
-                    {p.name}
-                  </Link>
-                  <p className="text-xs text-mute">
-                    {money(p.price)} · estoque {p.stock ?? '—'} · {mine.length ? `${mine.length} foto(s) enviada(s)` : hasBundledPhotos(p.slug) ? 'fotos do projeto' : 'sem foto'}
-                  </p>
-                </div>
-              </div>
-              {mine.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {mine.map((src, i) => (
-                    <div key={i} className="relative">
-                      <img src={src} alt="" className="h-16 w-16 rounded-lg object-cover ring-1 ring-line" />
-                      {i === 0 && <span className="absolute bottom-1 left-1 rounded bg-navy-900/80 px-1 text-[9px] font-bold text-white">CAPA</span>}
-                      <button type="button" onClick={() => removePhoto(p.id, i)} className="absolute -top-2 -right-2 grid h-7 w-7 place-items-center rounded-full bg-white text-err shadow ring-1 ring-line" aria-label={`Remover foto ${i + 1} de ${p.name}`}>
-                        <Trash size={13} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <label className={`btn btn-ghost btn-sm mt-auto cursor-pointer ${busy === p.id ? 'opacity-60' : ''}`}>
-                <Upload size={16} /> {busy === p.id ? 'Enviando…' : mine.length ? 'Adicionar mais fotos' : 'Enviar fotos'}
-                <input type="file" accept="image/*" multiple hidden onChange={(e) => (void upload(p.id, e.target.files), (e.target.value = ''))} />
-              </label>
-            </div>
-          )
-        })}
       </div>
     </div>
   )

@@ -70,6 +70,15 @@ export interface AdminCoupon {
   active: boolean
 }
 
+/** Pessoa com acesso ao painel (ou convite pendente: e-mail que ainda não criou conta). */
+export interface TeamMember {
+  id: string | null
+  name: string
+  email: string
+  since: string
+  pending: boolean
+}
+
 export interface Backend {
   mode: 'local' | 'supabase'
   /** carrega sessão e catálogo; chamado uma vez ao abrir o site */
@@ -107,5 +116,9 @@ export interface Backend {
     loadCustomers(): Promise<Pick<User, 'id' | 'name' | 'email' | 'phone' | 'createdAt'>[]>
     /** link temporário (10 min) para baixar um arquivo do cliente (STL/foto) */
     signedUrl(path: string): Promise<string>
+    /** equipe do painel: administradores + convites */
+    loadTeam(): Promise<TeamMember[]>
+    /** dá (admin=true) ou tira o acesso ao painel; sem conta ainda, vira convite */
+    setAdmin(email: string, admin: boolean): Promise<'promoted' | 'invited' | 'removed'>
   }
 }
