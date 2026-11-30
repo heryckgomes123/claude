@@ -55,7 +55,7 @@ function AllDepartments() {
   const products = useProducts()
   return (
     <div className="group relative">
-      <Link to="/loja" className="flex h-11 items-center gap-2 bg-gold px-4 text-[0.88rem] font-bold text-navy-950 hover:bg-gold-300" aria-haspopup="true">
+      <Link to="/loja" className="flex h-11 items-center gap-2 bg-gold px-4 text-[0.88rem] font-bold whitespace-nowrap text-navy-950 hover:bg-gold-300" aria-haspopup="true">
         <Menu size={18} /> Todas as categorias <ChevronDown size={15} className="transition group-hover:rotate-180" />
       </Link>
       <div className="invisible absolute top-full left-0 z-50 grid w-[760px] translate-y-1 grid-cols-[230px_1fr] overflow-hidden rounded-b-xl border border-line bg-white text-ink opacity-0 shadow-2xl transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
@@ -95,14 +95,15 @@ function AllDepartments() {
   )
 }
 
-const DEPT_LINKS: [string, string][] = [
+/** [link, nome, só em telas largas] — os dois últimos também estão em "Todas as categorias". */
+const DEPT_LINKS: [string, string, boolean?][] = [
   ['/colecao/botons', 'Botons'],
   ['/colecao/cargos', 'Cargos'],
   ['/colecao/paramentos', 'Paramentos'],
   ['/colecao/presentes', 'Presentes'],
   ['/colecao/demolay', 'DeMolay'],
-  ['/colecao/arco-iris', 'Arco-Íris'],
-  ['/colecao/filhas-de-jo', 'Filhas de Jó'],
+  ['/colecao/arco-iris', 'Arco-Íris', true],
+  ['/colecao/filhas-de-jo', 'Filhas de Jó', true],
 ]
 
 function MobileMenu() {
@@ -245,12 +246,12 @@ export default function Header() {
         <nav className="hidden bg-navy-900 text-white lg:block" aria-label="Departamentos">
           <div className="wrap flex items-center gap-1">
             <AllDepartments />
-            {DEPT_LINKS.map(([to, label]) => (
-              <Link key={to} to={to} className={`flex h-11 items-center px-3 text-[0.88rem] font-medium hover:bg-white/10 ${path === to ? 'bg-white/10' : ''}`}>
+            {DEPT_LINKS.map(([to, label, wide]) => (
+              <Link key={to} to={to} className={`${wide ? 'hidden xl:flex' : 'flex'} h-11 items-center px-3 text-[0.88rem] font-medium whitespace-nowrap hover:bg-white/10 ${path === to ? 'bg-white/10' : ''}`}>
                 {label}
               </Link>
             ))}
-            <Link to="/orcamento-3d" className="ml-auto flex h-11 items-center gap-1.5 px-3 text-[0.88rem] font-semibold text-[#ff8a6e] hover:bg-white/10">
+            <Link to="/orcamento-3d" className="ml-auto flex h-11 items-center gap-1.5 px-3 text-[0.88rem] font-semibold whitespace-nowrap text-[#ff8a6e] hover:bg-white/10">
               <Cube size={17} /> Impressão 3D
             </Link>
             <Link to="/rastreio" className="hidden h-11 items-center gap-1.5 px-3 text-[0.82rem] text-white/70 hover:text-white xl:flex">
