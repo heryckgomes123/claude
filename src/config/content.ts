@@ -89,3 +89,16 @@ export const CLOSING = {
 
 export const PRIVACY_NOTICE =
   'Usamos seus dados só para responder a esta solicitação. Eles ficam guardados com acesso restrito à equipe INTELRA.'
+
+export const QUOTE_STRIP = {
+  eyebrow: 'Orçamento',
+  title: 'Seu orçamento começa aqui.',
+  text: 'Sem cadastro e sem compromisso. Responda 4 passos rápidos e a equipe INTELRA prepara uma proposta personalizada para você.',
+  steps: [
+    { title: 'Escolha o que precisa', text: 'Imagem, vídeo, site ou tudo junto.' },
+    { title: 'Conte sua ideia', text: 'Objetivo, prazo e o que já tem pronto.' },
+    { title: 'Deixe seu contato', text: 'WhatsApp ou e-mail, como preferir.' },
+    { title: 'Revise e envie', text: 'A equipe responde com a proposta.' },
+  ],
+  note: 'Leva cerca de 2 minutos',
+}

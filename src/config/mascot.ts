@@ -8,6 +8,7 @@ export type MascotState = 'welcome' | 'exploring' | 'selected' | 'briefing' | 'c
 
 export type SceneId =
   | 'inicio'
+  | 'orcamento'
   | 'criacoes'
   | 'imagens'
   | 'videos'
@@ -16,6 +17,20 @@ export type SceneId =
   | 'solucoes'
   | 'como-funciona'
   | 'fechamento'
+
+/** Nome curto de cada cena, mostrado no HUD. */
+export const SCENE_LABELS: Record<SceneId, string> = {
+  inicio: 'Início',
+  orcamento: 'Orçamento',
+  criacoes: 'Criações',
+  imagens: 'Imagens',
+  videos: 'Movimento',
+  experiencias: 'Experiências',
+  direcao: 'Direção de arte',
+  solucoes: 'Soluções',
+  'como-funciona': 'Como funciona',
+  fechamento: 'Vamos criar',
+}
 
 export const MASCOT_LINES = {
   welcome: 'Me conta: o que vamos criar para sua marca?',
@@ -28,6 +43,7 @@ export const MASCOT_LINES = {
   } satisfies Record<InterestId, string>,
   scenes: {
     inicio: 'Me conta: o que vamos criar para sua marca?',
+    orcamento: 'Orçamento sem cadastro: são só 4 passos.',
     criacoes: 'Vem comigo: são três mundos para explorar.',
     imagens: 'Uma foto. Várias possibilidades.',
     videos: 'Aperta o play. Eu espero aqui.',

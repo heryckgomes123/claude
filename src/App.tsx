@@ -11,6 +11,7 @@ import { Footer } from './sections/Footer'
 import { Header } from './sections/Header'
 import { Hero } from './sections/Hero'
 import { Process } from './sections/Process'
+import { QuoteStrip } from './sections/QuoteStrip'
 import { Solutions } from './sections/Solutions'
 import { WorldExperiences } from './sections/WorldExperiences'
 import { WorldImages } from './sections/WorldImages'
@@ -50,6 +51,7 @@ function Page() {
       <Header />
       <main id="conteudo">
         <Hero />
+        <QuoteStrip />
         <WorldsIntro />
         <WorldImages />
         <WorldMotion />

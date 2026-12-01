@@ -1,12 +1,11 @@
 import { BeforeAfter } from '../components/BeforeAfter'
-import { ArrowRight } from '../components/Icons'
+import { QuoteButton } from '../components/QuoteButton'
 import { PieceCaption } from '../components/PieceCaption'
 import { Reveal } from '../components/Reveal'
 import { WORLDS } from '../config/content'
 import { BEFORE_AFTER, PORTFOLIO_BY_ID } from '../config/portfolio'
 import type { PortfolioItem } from '../config/portfolio'
 import { SERVICE_BY_ID } from '../config/quote'
-import { useProjectActions } from '../state/actions'
 import { useProject } from '../state/project'
 
 const W = WORLDS.images
@@ -37,7 +36,6 @@ function Print({ item, tilt, compact = false }: { item: PortfolioItem; tilt: str
 
 export function WorldImages() {
   const { state } = useProject()
-  const { startQuoteWith } = useProjectActions()
   const recommended = state.interest === 'images'
   const post = PORTFOLIO_BY_ID['post-intelra-trader']
   const flight = PORTFOLIO_BY_ID['still-voo']
@@ -76,10 +74,7 @@ export function WorldImages() {
               </li>
             ))}
           </ul>
-          <button type="button" className="btn btn-dark mt-6" onClick={() => startQuoteWith('images', 'world_images')}>
-            {W.cta}
-            <ArrowRight size={18} />
-          </button>
+          <QuoteButton source="world_images" service="images" tone="dark" label={W.cta} className="mt-6" />
         </Reveal>
 
         <Reveal delay={0.04} className="mt-4 lg:col-span-6">

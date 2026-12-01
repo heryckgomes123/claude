@@ -1,4 +1,5 @@
 import { m } from 'framer-motion'
+import { QuoteButton } from '../components/QuoteButton'
 import { useRef } from 'react'
 import type { PointerEvent } from 'react'
 import portal from '../assets/scene/portal.webp'
@@ -11,12 +12,10 @@ import { Mascot } from '../mascot/Mascot'
 import { MASCOT_LINES } from '../config/mascot'
 import { useProjectActions } from '../state/actions'
 import { useProject } from '../state/project'
-import { useUI } from '../state/ui'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
 export function Hero() {
-  const ui = useUI()
   const { state } = useProject()
   const { chooseInterest } = useProjectActions()
   const sectionRef = useRef<HTMLElement>(null)
@@ -102,28 +101,20 @@ export function Hero() {
             transition={{ duration: 0.7, ease: EASE, delay: 0.18 }}
             className="mt-8 flex flex-col gap-3 sm:flex-row"
           >
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                track('hero_cta_click', { cta: 'primary' })
-                ui.openQuote({ source: 'hero' })
-              }}
-            >
-              {CTA.primary}
-              <ArrowRight size={18} />
-            </button>
+            <QuoteButton source="hero" size="lg" kicker="Orçamento sem compromisso" label={CTA.primary} />
             <a
               href="#criacoes"
-              className="btn btn-ghost"
+              className="btn btn-ghost btn-lg"
               onClick={(e) => {
                 e.preventDefault()
                 track('hero_cta_click', { cta: 'explore' })
                 scrollToAnchor('#criacoes')
               }}
             >
-              {CTA.explore}
-              <ArrowDown size={18} />
+              <span>{CTA.explore}</span>
+              <span className="btn-chip" aria-hidden="true">
+                <ArrowDown size={18} />
+              </span>
             </a>
           </m.div>
 

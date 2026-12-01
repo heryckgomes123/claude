@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { QuoteButton } from '../components/QuoteButton'
 import { Dialog } from '../components/Dialog'
-import { ArrowRight, Check, Close, Pencil, Plus, Trash } from '../components/Icons'
+import { Check, Close, Pencil, Plus, Trash } from '../components/Icons'
 import { MASCOT_LINES } from '../config/mascot'
 import { KIND_LABEL, PORTFOLIO_BY_ID } from '../config/portfolio'
 import { DIRECTION_LABELS, SERVICES, visibleQuestions } from '../config/quote'
@@ -195,10 +196,7 @@ export function ProjectSummary() {
 
         <div className="grid gap-2 border-t border-white/[0.08] px-5 py-4 [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
           {count > 0 && !state.submission && <p className="text-[0.85rem] text-mute">{MASCOT_LINES.hasDirection}</p>}
-          <button type="button" className="btn btn-primary w-full" onClick={() => ui.openQuote({ source: 'summary' })}>
-            {state.submission ? 'Ver solicitação' : 'Continuar para o orçamento'}
-            <ArrowRight size={18} />
-          </button>
+          <QuoteButton source="summary" label={state.submission ? 'Ver solicitação' : 'Continuar para o orçamento'} className="w-full justify-between" />
           {!empty &&
             (confirmReset ? (
               <div className="flex items-center justify-between gap-2 rounded-2xl bg-coral-500/10 px-3 py-2 text-[0.85rem]">

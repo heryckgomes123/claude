@@ -6,7 +6,7 @@ import { Check } from './Icons'
 export function Toast() {
   const { toast } = useUI()
   return (
-    <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 top-[76px] z-[70] flex justify-center px-4">
+    <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 top-[88px] z-[70] flex justify-center px-4">
       <AnimatePresence>
         {toast && (
           <m.div

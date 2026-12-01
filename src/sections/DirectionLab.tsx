@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import robotCyan from '../assets/brand/robot-cyan.webp'
 import robotPurple from '../assets/brand/robot-purple.webp'
-import { Check } from '../components/Icons'
+import { Check, Plus } from '../components/Icons'
 import { Reveal } from '../components/Reveal'
 import { DIRECTION_LAB } from '../config/content'
 import { DIRECTION_IDS, DIRECTION_LABELS } from '../config/quote'
@@ -178,15 +178,12 @@ export function DirectionLab() {
                   type="button"
                   onClick={() => chooseDirection(saved ? null : active)}
                   aria-pressed={saved}
-                  className={`btn shrink-0 ${saved ? 'bg-ion-400 text-ink-950 hover:bg-ion-300' : 'bg-white text-volt-800 hover:bg-volt-100'}`}
+                  className={`btn btn-light shrink-0 ${saved ? 'ring-2 ring-ion-300' : ''}`}
                 >
-                  {saved ? (
-                    <>
-                      <Check size={18} strokeWidth={2.4} /> Direção no seu projeto
-                    </>
-                  ) : (
-                    DIRECTION_LAB.cta
-                  )}
+                  <span>{saved ? 'Direção no seu projeto' : DIRECTION_LAB.cta}</span>
+                  <span className={`btn-chip ${saved ? 'bg-ion-400! text-ink-950!' : ''}`} aria-hidden="true">
+                    {saved ? <Check size={18} strokeWidth={2.6} /> : <Plus size={18} strokeWidth={2.2} />}
+                  </span>
                 </button>
               </figcaption>
             </figure>

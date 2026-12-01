@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Pause, Play } from '../components/Icons'
+import { QuoteButton } from '../components/QuoteButton'
+import { Pause, Play } from '../components/Icons'
 import { PieceCaption } from '../components/PieceCaption'
 import { Reveal } from '../components/Reveal'
 import { WORLDS } from '../config/content'
 import { FILM, PORTFOLIO_BY_ID } from '../config/portfolio'
 import { SERVICE_BY_ID } from '../config/quote'
-import { useProjectActions } from '../state/actions'
 import { useProject } from '../state/project'
 import { useUI } from '../state/ui'
 
@@ -23,7 +23,6 @@ const WAVE = Array.from({ length: 64 }, (_, i) => 0.25 + Math.abs(Math.sin(i * 1
 export function WorldMotion() {
   const { state } = useProject()
   const ui = useUI()
-  const { startQuoteWith } = useProjectActions()
   const videoRef = useRef<HTMLVideoElement>(null)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -93,10 +92,7 @@ export function WorldMotion() {
           <div className="mt-8 border-t border-white/10 pt-2">
             <PieceCaption item={film} />
           </div>
-          <button type="button" className="btn btn-primary mt-8" onClick={() => startQuoteWith('video', 'world_motion')}>
-            {W.cta}
-            <ArrowRight size={18} />
-          </button>
+          <QuoteButton source="world_motion" service="video" label={W.cta} className="mt-8" />
         </Reveal>
 
         {/* Ilha de edição */}

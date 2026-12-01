@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { ArrowLeft, ArrowRight, Check, Close, Copy, WhatsApp } from '../components/Icons'
+import { ArrowLeft, ArrowRight, Check, Close, Copy, QuoteIcon, WhatsApp } from '../components/Icons'
 import { MASCOT_LINES } from '../config/mascot'
 import { CONTACT, whatsappLink } from '../config/site'
 import { track } from '../lib/analytics'
@@ -186,24 +186,38 @@ export function QuoteDialog() {
         ) : (
           <>
             {/* Progresso */}
-            <nav aria-label="Etapas do orçamento" className="border-b border-white/[0.08] px-4 py-3 sm:px-7">
-              <ol className="grid grid-cols-4 gap-1.5">
+            <nav aria-label="Etapas do orçamento" className="border-b border-white/[0.08] bg-white/[0.015] px-4 py-4 sm:px-7">
+              <ol className="relative grid grid-cols-4">
+                <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[15px] h-[2px] rounded-full bg-white/10" />
+                <span
+                  aria-hidden="true"
+                  className="absolute left-[12.5%] top-[15px] h-[2px] rounded-full bg-gradient-to-r from-ion-400 to-volt-400 transition-[width] duration-500 ease-[var(--ease-premium)]"
+                  style={{ width: `${((step - 1) / 3) * 75}%` }}
+                />
                 {STEPS.map((s) => {
                   const current = s.n === step
                   const done = s.n < step
                   return (
-                    <li key={s.n}>
+                    <li key={s.n} className="relative flex justify-center">
                       <button
                         type="button"
                         onClick={() => (s.n < step ? ui.setQuoteStep(s.n) : s.n > step ? goTo(s.n) : undefined)}
                         aria-current={current ? 'step' : undefined}
-                        className="group w-full text-left"
+                        aria-label={`Etapa ${s.n}: ${s.label}${done ? ' (concluída)' : ''}`}
+                        className="flex flex-col items-center gap-1.5 rounded-xl px-1"
                       >
-                        <span className={`block h-1 rounded-full transition-colors ${current ? 'bg-volt-400' : done ? 'bg-ion-400' : 'bg-white/12'}`} />
-                        <span className={`mt-2 flex items-center gap-1.5 text-[0.75rem] font-medium sm:text-[0.82rem] ${current ? 'text-bone' : 'text-mute'}`}>
-                          {done ? <Check size={13} strokeWidth={2.6} className="text-ion-300" /> : <span className="tabular-nums">{s.n}.</span>}
-                          <span className="truncate">{s.label}</span>
+                        <span
+                          className={`grid h-8 w-8 place-items-center rounded-full font-display text-[0.82rem] font-bold transition-all duration-300 ${
+                            current
+                              ? 'bg-gradient-to-b from-volt-400 to-volt-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_0_4px_rgb(122_69_255/0.22),0_8px_20px_-6px_rgb(122_69_255/0.9)]'
+                              : done
+                                ? 'bg-ion-400 text-ink-950'
+                                : 'border border-white/15 bg-ink-850 text-mute'
+                          }`}
+                        >
+                          {done ? <Check size={15} strokeWidth={2.8} /> : s.n}
                         </span>
+                        <span className={`text-[0.72rem] font-medium sm:text-[0.8rem] ${current ? 'text-bone' : 'text-mute'}`}>{s.label}</span>
                       </button>
                     </li>
                   )
@@ -259,7 +273,7 @@ export function QuoteDialog() {
             </div>
 
             {/* Ações */}
-            <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-4 py-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-4">
+            <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] bg-ink-950/60 px-4 py-3 backdrop-blur-xl [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-4">
               {step > 1 ? (
                 <button type="button" onClick={() => ui.setQuoteStep((step - 1) as QuoteStep)} className="btn btn-ghost btn-sm">
                   <ArrowLeft size={16} /> Voltar
@@ -269,7 +283,10 @@ export function QuoteDialog() {
               )}
               {step < 4 ? (
                 <button type="button" onClick={next} className="btn btn-primary">
-                  Continuar <ArrowRight size={18} />
+                  <span>Continuar</span>
+                  <span className="btn-chip" aria-hidden="true">
+                    <ArrowRight size={18} />
+                  </span>
                 </button>
               ) : (
                 <button type="button" onClick={send} disabled={submit.status === 'sending'} aria-busy={submit.status === 'sending'} className="btn btn-primary disabled:opacity-70">
@@ -279,7 +296,12 @@ export function QuoteDialog() {
                       Enviando…
                     </>
                   ) : (
-                    'Solicitar meu orçamento'
+                    <>
+                      <span>Solicitar meu orçamento</span>
+                      <span className="btn-chip" aria-hidden="true">
+                        <QuoteIcon size={18} />
+                      </span>
+                    </>
                   )}
                 </button>
               )}

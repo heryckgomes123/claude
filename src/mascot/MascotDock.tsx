@@ -1,151 +1,145 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { useEffect, useRef } from 'react'
-import { CTA } from '../config/content'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Layers } from '../components/Icons'
+import { QuoteButton } from '../components/QuoteButton'
+import { SCENE_LABELS } from '../config/mascot'
 import { projectCount, useProject } from '../state/project'
 import { useUI } from '../state/ui'
-import { ArrowRight, Close, Layers } from '../components/Icons'
 import { Mascot } from './Mascot'
 import { useMascotLine } from './useMascotLine'
 
 /**
- * O anfitrião fora da abertura.
- * Desktop: acompanha discretamente a margem inferior esquerda, com fala recolhível.
- * Mobile: barra compacta com fala opcional, “Meu projeto” e acesso ao orçamento;
- * a página ganha um espaço inferior equivalente para nada ficar escondido atrás dela.
+ * HUD inferior: o anfitrião, a cena atual, “Meu projeto” e o orçamento numa cápsula só.
+ * Aparece depois da abertura (que já tem o robô e os CTAs). A página reserva o espaço
+ * equivalente no fim, para a cápsula nunca esconder o último conteúdo.
  */
 export function MascotDock() {
   const ui = useUI()
   const { state } = useProject()
   const line = useMascotLine()
-  const barRef = useRef<HTMLDivElement>(null)
+  const dockRef = useRef<HTMLDivElement>(null)
   const count = projectCount(state)
+  // No celular, a fala aparece num balão acima da cápsula, só quando o visitante toca no robô.
+  const [bubble, setBubble] = useState(false)
+  useEffect(() => setBubble(false), [ui.scene])
 
-  const inHero = ui.scene === 'inicio'
-  const desktopVisible = !inHero && ui.scene !== 'fechamento'
-  const collapsed = ui.mascotMinimized || ui.videoPlaying
+  const hidden = ui.scene === 'inicio'
+  const showSpeech = !ui.mascotMinimized && !ui.videoPlaying
 
-  // Reserva espaço no fim da página para a barra mobile.
   useEffect(() => {
-    const el = barRef.current
+    const el = dockRef.current
     if (!el) return
     const root = document.documentElement
-    const update = () => root.style.setProperty('--dock-h', `${el.offsetHeight}px`)
-    const mq = window.matchMedia('(min-width: 1024px)')
-    const ro = new ResizeObserver(() => (mq.matches ? root.style.setProperty('--dock-h', '0px') : update()))
+    const update = () => root.style.setProperty('--dock-h', `${el.offsetHeight + 8}px`)
+    const ro = new ResizeObserver(update)
     ro.observe(el)
-    const onMq = () => (mq.matches ? root.style.setProperty('--dock-h', '0px') : update())
-    mq.addEventListener('change', onMq)
-    onMq()
+    update()
     return () => {
       ro.disconnect()
-      mq.removeEventListener('change', onMq)
       root.style.removeProperty('--dock-h')
     }
   }, [])
 
   return (
-    <>
-      {/* Desktop */}
-      <AnimatePresence>
-        {desktopVisible && (
-          <m.aside
-            aria-label="Guia da página"
-            initial={{ opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed bottom-5 left-5 z-40 hidden items-end gap-2 lg:flex"
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-500 ease-[var(--ease-premium)] ${
+        hidden ? 'translate-y-[130%] opacity-0' : 'translate-y-0 opacity-100'
+      }`}
+      aria-hidden={hidden ? true : undefined}
+      inert={hidden ? true : undefined}
+    >
+      <div ref={dockRef} className="pointer-events-auto w-full max-w-[720px]">
+        <aside aria-label="Guia e orçamento" className="hud relative flex items-center gap-2 rounded-[24px] p-1.5 pl-2 sm:gap-3 sm:p-2 sm:pl-3">
+          <button
+            type="button"
+            onClick={() => (window.matchMedia('(min-width: 640px)').matches ? ui.setMascotMinimized(!ui.mascotMinimized) : setBubble((b) => !b))}
+            aria-expanded={bubble || !ui.mascotMinimized}
+            aria-controls="dock-speech"
+            aria-label="Mostrar ou esconder a fala do robô guia"
+            className="relative -mt-6 shrink-0 rounded-2xl transition-transform hover:-translate-y-0.5"
           >
-            <button
-              type="button"
-              onClick={() => ui.setMascotMinimized(!ui.mascotMinimized)}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? 'Mostrar a fala do robô guia' : 'Recolher a fala do robô guia'}
-              className="rounded-2xl p-1 transition-transform hover:-translate-y-0.5"
-            >
-              <Mascot state={line.state} size={68} />
-            </button>
-            <AnimatePresence initial={false}>
-              {!collapsed && (
-                <m.div
-                  key="bubble"
-                  initial={{ opacity: 0, scale: 0.92, x: -8 }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, x: -8 }}
-                  transition={{ duration: 0.22 }}
-                  style={{ transformOrigin: 'left bottom' }}
-                  className="glass chrome-edge mb-3 flex max-w-[270px] items-start gap-2 rounded-2xl rounded-bl-sm py-2.5 pl-3.5 pr-2 shadow-[0_24px_60px_-24px_rgb(0_0_0/0.9)]"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[0.88rem] leading-snug text-bone">{line.text}</p>
-                    {line.action === 'quote' && (
-                      <button
-                        type="button"
-                        onClick={() => ui.openQuote({ source: 'mascot_dock' })}
-                        className="mt-1.5 inline-flex items-center gap-1 text-[0.82rem] font-semibold text-ion-300 hover:text-ion-200"
-                      >
-                        Organizar agora <ArrowRight size={14} />
-                      </button>
-                    )}
-                  </div>
+            <Mascot state={line.state} size={52} shadow={false} />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1 right-0 h-2.5 w-2.5 rounded-full border-2 border-ink-900 bg-ion-400 shadow-[0_0_8px_var(--color-ion-400)]"
+            />
+          </button>
+
+          {/* Balão (celular) */}
+          <AnimatePresence>
+            {bubble && (
+              <m.div
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.2 }}
+                style={{ transformOrigin: '24px 100%' }}
+                className="hud absolute bottom-[calc(100%+10px)] left-0 right-0 rounded-2xl rounded-bl-md p-3.5 sm:hidden"
+              >
+                <p className="text-[0.92rem] leading-snug text-bone">{line.text}</p>
+                {line.action === 'quote' && (
                   <button
                     type="button"
-                    onClick={() => ui.setMascotMinimized(true)}
-                    aria-label="Minimizar falas do robô"
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-mute hover:bg-white/10 hover:text-bone"
+                    onClick={() => {
+                      setBubble(false)
+                      ui.openQuote({ source: 'mascot_bubble' })
+                    }}
+                    className="mt-2 inline-flex items-center gap-1 text-[0.85rem] font-semibold text-ion-300"
                   >
-                    <Close size={14} />
+                    Organizar agora <ArrowRight size={14} />
                   </button>
+                )}
+              </m.div>
+            )}
+          </AnimatePresence>
+
+          <div id="dock-speech" className="min-w-0 flex-1">
+            <p className="eyebrow text-[0.55rem] text-mute sm:hidden">Agora</p>
+            <p className="truncate text-[0.8rem] font-semibold text-bone sm:hidden">{SCENE_LABELS[ui.scene]}</p>
+            <div className="hidden sm:block">
+            <AnimatePresence initial={false} mode="wait">
+              {showSpeech ? (
+                <m.div
+                  key={line.text}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <p className="eyebrow hidden text-[0.6rem] text-ion-300 sm:block">{SCENE_LABELS[ui.scene]}</p>
+                  <p className="line-clamp-2 text-[0.8rem] leading-snug text-bone/90 sm:mt-0.5 sm:line-clamp-1 sm:text-[0.86rem]">{line.text}</p>
+                  {line.action === 'quote' && (
+                    <button
+                      type="button"
+                      onClick={() => ui.openQuote({ source: 'mascot_dock' })}
+                      className="hidden items-center gap-1 text-[0.78rem] font-semibold text-ion-300 hover:text-ion-200 sm:inline-flex"
+                    >
+                      Organizar agora <ArrowRight size={13} />
+                    </button>
+                  )}
                 </m.div>
+              ) : (
+                <m.p key="scene" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="eyebrow truncate text-[0.62rem] text-mute">
+                  {SCENE_LABELS[ui.scene]}
+                </m.p>
               )}
             </AnimatePresence>
-          </m.aside>
-        )}
-      </AnimatePresence>
-
-      {/* Mobile */}
-      <div
-        ref={barRef}
-        className={`fixed inset-x-0 bottom-0 z-40 transition-transform duration-300 ease-[var(--ease-premium)] lg:hidden ${
-          inHero ? 'translate-y-full' : 'translate-y-0'
-        }`}
-        aria-hidden={inHero ? true : undefined}
-        inert={inHero ? true : undefined}
-      >
-        <div className="border-t border-white/10 bg-ink-900/92 px-3 pt-2 backdrop-blur-xl [padding-bottom:max(0.6rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto flex max-w-xl items-center gap-2">
-            <button
-              type="button"
-              onClick={() => ui.setMascotMinimized(!ui.mascotMinimized)}
-              aria-expanded={!ui.mascotMinimized}
-              aria-controls="dock-speech"
-              aria-label={ui.mascotMinimized ? 'Mostrar a fala do robô guia' : 'Esconder a fala do robô guia'}
-              className="shrink-0 rounded-xl p-0.5"
-            >
-              <Mascot state={line.state} size={40} shadow={false} float={false} />
-            </button>
-            {!ui.mascotMinimized ? (
-              <p id="dock-speech" className="line-clamp-2 min-w-0 flex-1 text-[0.8rem] leading-snug text-bone/90">
-                {line.text}
-              </p>
-            ) : (
-              <span className="flex-1" />
-            )}
-            <button
-              type="button"
-              onClick={ui.openSummary}
-              className="relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[0.8rem] font-semibold text-bone"
-              aria-label={`Meu projeto: ${count} ${count === 1 ? 'escolha' : 'escolhas'}`}
-            >
-              <Layers size={16} />
-              <span className="tabular-nums">{count}</span>
-            </button>
-            <button type="button" onClick={() => ui.openQuote({ source: 'mobile_dock' })} className="btn btn-primary btn-sm h-11 shrink-0 px-3.5!">
-              {ui.mascotMinimized ? CTA.primary : 'Orçamento'}
-            </button>
+            </div>
           </div>
-        </div>
+
+          <button
+            type="button"
+            onClick={ui.openSummary}
+            className="relative inline-flex h-[42px] shrink-0 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-3 text-[0.82rem] font-semibold text-bone transition-colors hover:border-white/30"
+            aria-label={`Meu projeto: ${count} ${count === 1 ? 'escolha' : 'escolhas'}`}
+          >
+            <Layers size={16} />
+            <span className="hidden sm:inline">Projeto</span>
+            <span className={`count-badge ${count ? 'bg-ion-400 text-ink-950' : 'bg-white/10 text-mute'}`}>{count}</span>
+          </button>
+          <QuoteButton source="dock" size="sm" label="Pedir orçamento" shortLabel="Orçamento" className="shrink-0" />
+        </aside>
       </div>
-    </>
+    </div>
   )
 }

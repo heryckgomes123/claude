@@ -1,17 +1,16 @@
 import { Check, Plus } from '../components/Icons'
+import { QuoteButton } from '../components/QuoteButton'
 import { Reveal } from '../components/Reveal'
 import { CTA, SOLUTIONS } from '../config/content'
 import { SERVICES } from '../config/quote'
 import { useProjectActions } from '../state/actions'
 import { useProject } from '../state/project'
-import { useUI } from '../state/ui'
 
 const ACCENT = ['text-volt-300', 'text-ion-300', 'text-coral-300', 'text-bone'] as const
 
 export function Solutions() {
   const { state } = useProject()
   const { toggleService } = useProjectActions()
-  const ui = useUI()
 
   return (
     <section id="solucoes" data-scene="solucoes" aria-labelledby="solucoes-title" className="relative py-20 md:py-28">
@@ -72,9 +71,7 @@ export function Solutions() {
         </ol>
 
         <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-          <button type="button" className="btn btn-primary" onClick={() => ui.openQuote({ source: 'solutions' })}>
-            {CTA.primary}
-          </button>
+          <QuoteButton source="solutions" label={CTA.primary} />
           <p className="text-sm text-mute">Os serviços marcados já entram no orçamento.</p>
         </div>
       </div>

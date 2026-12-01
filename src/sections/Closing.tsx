@@ -1,4 +1,5 @@
-import { ArrowRight, WhatsApp } from '../components/Icons'
+import { WhatsApp } from '../components/Icons'
+import { QuoteButton } from '../components/QuoteButton'
 import { Reveal } from '../components/Reveal'
 import { CLOSING, CTA } from '../config/content'
 import { whatsappLink } from '../config/site'
@@ -7,10 +8,8 @@ import { whatsappMessage } from '../lib/quote/summary'
 import { Mascot } from '../mascot/Mascot'
 import { useMascotLine } from '../mascot/useMascotLine'
 import { useProject } from '../state/project'
-import { useUI } from '../state/ui'
 
 export function Closing() {
-  const ui = useUI()
   const { state } = useProject()
   const line = useMascotLine()
   const wa = whatsappLink(whatsappMessage(state))
@@ -29,20 +28,19 @@ export function Closing() {
           </h2>
           <p className="mt-5 max-w-xl text-lg text-mute">{CLOSING.text}</p>
           <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-            <button type="button" className="btn btn-primary" onClick={() => ui.openQuote({ source: 'closing' })}>
-              {CTA.primary}
-              <ArrowRight size={18} />
-            </button>
+            <QuoteButton source="closing" size="lg" kicker="Orçamento sem compromisso" label={CTA.primary} />
             {wa && (
               <a
                 href={wa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-ghost"
+                className="btn btn-ghost btn-lg"
                 onClick={() => track('whatsapp_clicked', { source: 'closing' })}
               >
-                <WhatsApp size={18} />
-                {CTA.whatsapp}
+                <span>{CTA.whatsapp}</span>
+                <span className="btn-chip" aria-hidden="true">
+                  <WhatsApp size={19} />
+                </span>
               </a>
             )}
           </div>

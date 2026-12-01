@@ -1,10 +1,9 @@
 import robotPurple from '../assets/brand/robot-purple.webp'
+import { QuoteButton } from '../components/QuoteButton'
 import { AddReferenceButton } from '../components/AddReferenceButton'
-import { ArrowRight } from '../components/Icons'
 import { Reveal } from '../components/Reveal'
 import { WORLDS } from '../config/content'
 import { KIND_LABEL, PORTFOLIO } from '../config/portfolio'
-import { useProjectActions } from '../state/actions'
 import { useProject } from '../state/project'
 
 const W = WORLDS.experiences
@@ -86,7 +85,6 @@ function MonitorScene() {
 
 export function WorldExperiences() {
   const { state } = useProject()
-  const { startQuoteWith } = useProjectActions()
   const recommended = state.interest === 'site'
   const items = PORTFOLIO.filter((p) => p.world === 'experiences')
   const [live, ...capabilities] = items
@@ -134,10 +132,7 @@ export function WorldExperiences() {
             ))}
           </ul>
 
-          <button type="button" className="btn btn-primary mt-8" onClick={() => startQuoteWith('site', 'world_experiences')}>
-            {W.cta}
-            <ArrowRight size={18} />
-          </button>
+          <QuoteButton source="world_experiences" service="site" label={W.cta} className="mt-8" />
         </Reveal>
       </div>
     </section>
