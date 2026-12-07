@@ -172,7 +172,7 @@ export function About() {
               </p>
             </div>
             <svg viewBox="0 0 100 100" className="mx-auto h-40 w-40 md:h-56 md:w-56" aria-hidden>
-              <Goat fill="#f4e7c4" eye="#0d1a2b" />
+              <Goat fill="#fde3d0" eye="#1c1b1b" />
             </svg>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function About() {
         ].map(([t, d]) => (
           <div key={t} className="rounded-3xl border border-line bg-white p-6">
             <svg viewBox="0 0 100 100" className="h-10 w-10" aria-hidden>
-              <SquareCompass color="#c79b3b" w={8} />
+              <SquareCompass color="#f47d35" w={8} />
             </svg>
             <h2 className="mt-4 text-lg font-semibold">{t}</h2>
             <p className="mt-1 text-sm text-mute">{d}</p>

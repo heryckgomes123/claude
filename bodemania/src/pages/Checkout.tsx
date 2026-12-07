@@ -20,7 +20,7 @@ type Step = 1 | 2 | 3
 
 function StepBox({ n, title, active, done, summary, onEdit, children }: { n: number; title: string; active: boolean; done: boolean; summary?: ReactNode; onEdit?: () => void; children: ReactNode }) {
   return (
-    <section className={`rounded-3xl border bg-white transition ${active ? 'border-navy-900 shadow-[0_20px_50px_-30px_rgba(13,26,43,.6)]' : 'border-line'}`}>
+    <section className={`rounded-3xl border bg-white transition ${active ? 'border-navy-900 shadow-[0_20px_50px_-30px_rgba(28,27,27,.45)]' : 'border-line'}`}>
       <header className="flex items-center gap-3 px-5 py-4 md:px-6">
         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? 'bg-ok text-white' : active ? 'bg-navy-900 text-white' : 'bg-paper-2 text-mute'}`}>
           {done ? <Check size={16} /> : n}
@@ -453,10 +453,10 @@ export default function Checkout() {
 
             {payError && <p className="mt-4 rounded-xl bg-err-50 px-3 py-2 text-sm font-medium text-err">{payError}</p>}
 
-            <button type="button" className="btn btn-gold mt-5 w-full !min-h-14 text-base" disabled={processing} onClick={finish}>
+            <button type="button" className="btn btn-buy mt-5 w-full !min-h-14 text-base" disabled={processing} onClick={finish}>
               {processing ? (
                 <>
-                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-navy-950/30 border-t-navy-950" /> Processando…
+                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> Processando…
                 </>
               ) : (
                 <>

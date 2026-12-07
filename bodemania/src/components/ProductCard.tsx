@@ -30,7 +30,7 @@ export default function ProductCard({ p, compact }: { p: Product; compact?: bool
   const badgeTone = p.badge === 'Mais vendido' ? 'gold' : p.badge === 'Novo' ? 'filament' : 'navy'
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition duration-200 hover:border-line-2 hover:shadow-[0_18px_40px_-24px_rgba(13,26,43,.45)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition duration-200 hover:border-line-2 hover:shadow-[0_18px_40px_-24px_rgba(28,27,27,.35)]">
       <div className="relative">
         <Link to={to} aria-label={p.name} className="block aspect-square overflow-hidden bg-white">
           <ProductImage p={p} fit="contain" className={`h-full w-full p-2 transition duration-500 ease-out group-hover:scale-[1.05] ${soldOut ? 'opacity-50' : ''}`} />

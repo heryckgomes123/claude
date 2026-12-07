@@ -88,7 +88,7 @@ export default function CartDrawer() {
             <p className="mt-0.5 text-right text-xs text-ok">ou {money(pixPrice(totals.subtotal))} no Pix</p>
             <button
               type="button"
-              className="btn btn-primary mt-3 w-full"
+              className="btn btn-buy mt-3 w-full"
               onClick={() => {
                 closeCart()
                 navigate('/checkout')

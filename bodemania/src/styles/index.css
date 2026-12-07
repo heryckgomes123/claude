@@ -8,36 +8,70 @@
   font-weight: 100 900;
   src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2') format('woff2-variations');
 }
+/* Poppins — a mesma fonte do site oficial bodemania.com.br (só os pesos usados) */
 @font-face {
-  font-family: 'Geist Variable';
+  font-family: 'Poppins';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400;
+  src: url('@fontsource/poppins/files/poppins-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/poppins/files/poppins-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/poppins/files/poppins-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/poppins/files/poppins-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800 900;
+  src: url('@fontsource/poppins/files/poppins-latin-800-normal.woff2') format('woff2');
 }
 
 @theme {
-  /* Papel / superfícies */
-  --color-paper: #f3f4f6;
-  --color-paper-2: #e9ebef;
-  --color-line: #e2e5ea;
-  --color-line-2: #ccd1d9;
+  /*
+   * Paleta do site oficial bodemania.com.br (variáveis --primary, --tertiary, --secondary… de lá).
+   * Os nomes "navy" e "gold" ficaram por compatibilidade: navy = grafite da marca, gold = laranja de destaque.
+   */
 
-  /* Azul de loja (base institucional) */
-  --color-navy-950: #070e18;
-  --color-navy-900: #0d1a2b;
-  --color-navy-800: #15263d;
-  --color-navy-700: #213a5c;
-  --color-navy-600: #2f5180;
-  --color-navy-100: #e3e9f2;
+  /* Papel / superfícies (whitesmoke e cinzas claros do site oficial) */
+  --color-paper: #f5f5f5;
+  --color-paper-2: #ececec;
+  --color-line: #e4e4e4;
+  --color-line-2: #d4d4d4;
 
-  /* Ouro */
-  --color-gold-50: #fbf6e8;
-  --color-gold-100: #f4e7c4;
-  --color-gold-300: #e3c475;
-  --color-gold: #c79b3b;
-  --color-gold-600: #a47b25;
-  --color-gold-700: #7c5a17;
+  /* Grafite da marca (oficial: primary-dark #1C1B1B, tertiary #3C3B3B, primary #404040) */
+  --color-navy-950: #1c1b1b;
+  --color-navy-900: #3c3b3b;
+  --color-navy-800: #404040;
+  --color-navy-700: #555454;
+  --color-navy-600: #6b6a6a;
+  --color-navy-100: #ececec;
+
+  /* Laranja de destaque (oficial: ícones da faixa de vantagens, #F47D35) */
+  --color-gold-50: #fff4ec;
+  --color-gold-100: #fde3d0;
+  --color-gold-300: #f9a874;
+  --color-gold: #f47d35;
+  --color-gold-600: #d2621f;
+  --color-gold-700: #a84c15;
 
   /* Filamento — acento do universo 3D */
   --color-filament: #ff5a36;
@@ -45,17 +79,18 @@
   --color-filament-50: #fff0eb;
   --color-mint: #13b39c;
 
-  /* Texto */
-  --color-ink: #121722;
-  --color-mute: #5d6574;
-  --color-mute-2: #8a909c;
+  /* Texto (oficial: preto, #3C3B3B e #777) */
+  --color-ink: #1a1a1a;
+  --color-mute: #5f5f5f;
+  --color-mute-2: #8a8a8a;
 
-  --color-ok: #1b8a57;
-  --color-ok-50: #e8f6ee;
+  /* Verde de comprar (oficial: --success #198754) */
+  --color-ok: #198754;
+  --color-ok-50: #e8f3ee;
   --color-err: #c8361b;
   --color-err-50: #fdeeea;
 
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Fraunces Variable', ui-serif, Georgia, 'Times New Roman', serif;
 
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
@@ -165,17 +200,17 @@
   .btn-primary {
     background: var(--color-navy-900);
     color: #fff;
-    box-shadow: 0 10px 24px -12px rgb(13 26 43 / 0.7);
+    box-shadow: 0 10px 24px -12px rgb(28 27 27 / 0.6);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--color-navy-700);
   }
   .btn-gold {
     color: var(--color-navy-950);
-    background-image: linear-gradient(165deg, #f7e7b4 0%, #e3c475 35%, #c79b3b 70%, #b48a2e 100%);
+    background-image: linear-gradient(165deg, #f9a874 0%, #f47d35 55%, #e06a22 100%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.6),
-      0 10px 24px -12px rgb(164 123 37 / 0.9);
+      0 10px 24px -12px rgb(210 98 31 / 0.8);
   }
   .btn-gold:hover:not(:disabled) {
     filter: brightness(1.05);
@@ -200,10 +235,10 @@
   .btn-buy {
     background: var(--color-ok);
     color: #fff;
-    box-shadow: 0 10px 24px -14px rgb(27 138 87 / 0.9);
+    box-shadow: 0 10px 24px -14px rgb(25 135 84 / 0.9);
   }
   .btn-buy:hover:not(:disabled) {
-    background: #157148;
+    background: #146c43;
   }
   .btn-sm {
     min-height: 38px;
@@ -236,7 +271,7 @@
   .field:focus {
     outline: none;
     border-color: var(--color-navy-700);
-    box-shadow: 0 0 0 4px rgb(33 58 92 / 0.12);
+    box-shadow: 0 0 0 4px rgb(60 59 59 / 0.12);
   }
   .field[aria-invalid='true'] {
     border-color: var(--color-err);
@@ -285,7 +320,7 @@
   }
 
   .text-gold-grad {
-    background-image: linear-gradient(170deg, #f4e7c4 0%, #e3c475 35%, #c79b3b 70%, #a47b25 100%);
+    background-image: linear-gradient(170deg, #fde3d0 0%, #f9a874 35%, #f47d35 70%, #d2621f 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -293,14 +328,14 @@
 
   /* Dourado escuro, legível sobre fundo claro */
   .text-gold-deep {
-    background-image: linear-gradient(170deg, #c79b3b 0%, #a47b25 55%, #7c5a17 100%);
+    background-image: linear-gradient(170deg, #f47d35 0%, #d2621f 55%, #a84c15 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   /* Textura de pontos para fundos claros */
   .dots-dark {
-    background-image: radial-gradient(rgb(13 26 43 / 0.07) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(28 27 27 / 0.07) 1px, transparent 1px);
     background-size: 18px 18px;
   }
 

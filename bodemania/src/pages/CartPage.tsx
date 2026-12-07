@@ -123,7 +123,7 @@ export default function CartPage() {
                 <Pix size={14} /> {money(pixPrice(total))} no Pix
               </p>
             </dl>
-            <button type="button" className="btn btn-primary mt-5 w-full" onClick={() => navigate('/checkout')}>
+            <button type="button" className="btn btn-buy mt-5 w-full" onClick={() => navigate('/checkout')}>
               <Lock size={18} /> Finalizar compra
             </button>
           </div>

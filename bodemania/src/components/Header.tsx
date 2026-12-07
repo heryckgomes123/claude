@@ -200,7 +200,7 @@ export default function Header() {
   return (
     <>
       <TopBar />
-      <header className={`sticky top-[env(safe-area-inset-top,0px)] z-40 bg-white transition-shadow ${scrolled ? 'shadow-[0_8px_30px_-18px_rgba(13,26,43,.45)]' : ''}`}>
+      <header className={`sticky top-[env(safe-area-inset-top,0px)] z-40 bg-white transition-shadow ${scrolled ? 'shadow-[0_8px_30px_-18px_rgba(28,27,27,.35)]' : ''}`}>
         <div className="wrap flex h-16 items-center gap-3 md:h-[84px] md:gap-8">
           <button type="button" className="-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-paper-2 lg:hidden" onClick={() => uiStore.set({ menuOpen: true })} aria-label="Abrir menu">
             <Menu size={24} />
@@ -251,7 +251,7 @@ export default function Header() {
                 {label}
               </Link>
             ))}
-            <Link to="/orcamento-3d" className="ml-auto flex h-11 items-center gap-1.5 px-3 text-[0.88rem] font-semibold whitespace-nowrap text-[#ff8a6e] hover:bg-white/10">
+            <Link to="/orcamento-3d" className="ml-auto flex h-11 items-center gap-1.5 px-3 text-[0.88rem] font-semibold whitespace-nowrap text-gold-300 hover:bg-white/10">
               <Cube size={17} /> Impressão 3D
             </Link>
             <Link to="/rastreio" className="hidden h-11 items-center gap-1.5 px-3 text-[0.82rem] text-white/70 hover:text-white xl:flex">

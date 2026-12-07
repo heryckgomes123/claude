@@ -14,7 +14,7 @@ export default function QR({ value, size = 220 }: { value: string; size?: number
   return (
     <svg width={size} height={size} viewBox={`-2 -2 ${count + 4} ${count + 4}`} shapeRendering="crispEdges" role="img" aria-label="QR Code Pix">
       <rect x="-2" y="-2" width={count + 4} height={count + 4} fill="#fff" />
-      <path d={path} fill="#0d1a2b" />
+      <path d={path} fill="#1c1b1b" />
     </svg>
   )
 }
