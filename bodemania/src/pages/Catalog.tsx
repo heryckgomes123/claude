@@ -185,7 +185,7 @@ export default function Catalog({ category, collection }: { category?: CategoryI
         <div>
           <div className="sticky top-[124px] z-20 -mx-4 mb-5 flex items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
             <button type="button" className="chip lg:hidden" onClick={() => setFiltersOpen(true)}>
-              <Filter size={16} /> Filtrar {activeCount > 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-gold text-[11px] font-bold text-navy-950">{activeCount}</span>}
+              <Filter size={16} /> Filtrar {activeCount > 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-gold text-[11px] font-bold text-white">{activeCount}</span>}
             </button>
             <p className="hidden text-sm text-mute lg:block">
               <b className="text-ink">{list.length}</b> {list.length === 1 ? 'produto encontrado' : 'produtos encontrados'}

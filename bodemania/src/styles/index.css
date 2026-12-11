@@ -47,42 +47,42 @@
 
 @theme {
   /*
-   * Paleta do site oficial bodemania.com.br (variáveis --primary, --tertiary, --secondary… de lá).
-   * Os nomes "navy" e "gold" ficaram por compatibilidade: navy = grafite da marca, gold = laranja de destaque.
+   * Paleta do banner oficial da Bodemania: preto profundo + roxo vibrante + branco.
+   * Os nomes "navy" e "gold" ficaram por compatibilidade: navy = preto da marca, gold = roxo de destaque.
    */
 
   /* Papel / superfícies (whitesmoke e cinzas claros do site oficial) */
-  --color-paper: #f5f5f5;
-  --color-paper-2: #ececec;
-  --color-line: #e4e4e4;
-  --color-line-2: #d4d4d4;
+  --color-paper: #f6f4fa;
+  --color-paper-2: #ece8f4;
+  --color-line: #e3deee;
+  --color-line-2: #d2cbe0;
 
-  /* Grafite da marca (oficial: primary-dark #1C1B1B, tertiary #3C3B3B, primary #404040) */
-  --color-navy-950: #1c1b1b;
-  --color-navy-900: #3c3b3b;
-  --color-navy-800: #404040;
-  --color-navy-700: #555454;
-  --color-navy-600: #6b6a6a;
-  --color-navy-100: #ececec;
+  /* Preto da marca (fundo do banner, levemente puxado para o roxo) */
+  --color-navy-950: #0a0810;
+  --color-navy-900: #15111f;
+  --color-navy-800: #1f1930;
+  --color-navy-700: #2f2645;
+  --color-navy-600: #4b3f66;
+  --color-navy-100: #ece8f4;
 
-  /* Laranja de destaque (oficial: ícones da faixa de vantagens, #F47D35) */
-  --color-gold-50: #fff4ec;
-  --color-gold-100: #fde3d0;
-  --color-gold-300: #f9a874;
-  --color-gold: #f47d35;
-  --color-gold-600: #d2621f;
-  --color-gold-700: #a84c15;
+  /* Roxo de destaque ("IDEIAS!", faixas e selos do banner) */
+  --color-gold-50: #f4edff;
+  --color-gold-100: #e6d8ff;
+  --color-gold-300: #b88aff;
+  --color-gold: #8b3dff;
+  --color-gold-600: #6f22e6;
+  --color-gold-700: #5418b8;
 
-  /* Filamento — acento do universo 3D */
-  --color-filament: #ff5a36;
-  --color-filament-600: #e2401d;
-  --color-filament-50: #fff0eb;
+  /* Filamento — acento do universo 3D (magenta, vizinho do roxo) */
+  --color-filament: #d63bf2;
+  --color-filament-600: #b21fd0;
+  --color-filament-50: #fbeafe;
   --color-mint: #13b39c;
 
-  /* Texto (oficial: preto, #3C3B3B e #777) */
-  --color-ink: #1a1a1a;
-  --color-mute: #5f5f5f;
-  --color-mute-2: #8a8a8a;
+  /* Texto */
+  --color-ink: #120f1a;
+  --color-mute: #5d566c;
+  --color-mute-2: #8b8499;
 
   /* Verde de comprar (oficial: --success #198754) */
   --color-ok: #198754;
@@ -113,8 +113,8 @@
     min-height: 100dvh;
   }
   ::selection {
-    background: var(--color-gold-300);
-    color: var(--color-navy-950);
+    background: var(--color-gold);
+    color: #fff;
   }
   :focus-visible {
     outline: 2px solid var(--color-gold);
@@ -200,17 +200,17 @@
   .btn-primary {
     background: var(--color-navy-900);
     color: #fff;
-    box-shadow: 0 10px 24px -12px rgb(28 27 27 / 0.6);
+    box-shadow: 0 10px 24px -12px rgb(10 8 16 / 0.6);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--color-navy-700);
   }
   .btn-gold {
-    color: var(--color-navy-950);
-    background-image: linear-gradient(165deg, #f9a874 0%, #f47d35 55%, #e06a22 100%);
+    color: #fff;
+    background-image: linear-gradient(165deg, #a565ff 0%, #8b3dff 55%, #6f22e6 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.6),
-      0 10px 24px -12px rgb(210 98 31 / 0.8);
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 10px 24px -12px rgb(139 61 255 / 0.9);
   }
   .btn-gold:hover:not(:disabled) {
     filter: brightness(1.05);
@@ -218,7 +218,7 @@
   .btn-filament {
     background: var(--color-filament);
     color: #fff;
-    box-shadow: 0 10px 24px -12px rgb(255 90 54 / 0.9);
+    box-shadow: 0 10px 24px -12px rgb(214 59 242 / 0.9);
   }
   .btn-filament:hover:not(:disabled) {
     background: var(--color-filament-600);
@@ -270,8 +270,8 @@
   }
   .field:focus {
     outline: none;
-    border-color: var(--color-navy-700);
-    box-shadow: 0 0 0 4px rgb(60 59 59 / 0.12);
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 4px rgb(139 61 255 / 0.15);
   }
   .field[aria-invalid='true'] {
     border-color: var(--color-err);
@@ -320,22 +320,22 @@
   }
 
   .text-gold-grad {
-    background-image: linear-gradient(170deg, #fde3d0 0%, #f9a874 35%, #f47d35 70%, #d2621f 100%);
+    background-image: linear-gradient(170deg, #efe4ff 0%, #c7a2ff 35%, #a565ff 70%, #8b3dff 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
-  /* Dourado escuro, legível sobre fundo claro */
+  /* Roxo escuro, legível sobre fundo claro */
   .text-gold-deep {
-    background-image: linear-gradient(170deg, #f47d35 0%, #d2621f 55%, #a84c15 100%);
+    background-image: linear-gradient(170deg, #8b3dff 0%, #6f22e6 55%, #5418b8 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   /* Textura de pontos para fundos claros */
   .dots-dark {
-    background-image: radial-gradient(rgb(28 27 27 / 0.07) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(10 8 16 / 0.07) 1px, transparent 1px);
     background-size: 18px 18px;
   }
 

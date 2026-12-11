@@ -55,7 +55,7 @@ function AllDepartments() {
   const products = useProducts()
   return (
     <div className="group relative">
-      <Link to="/loja" className="flex h-11 items-center gap-2 bg-gold px-4 text-[0.88rem] font-bold whitespace-nowrap text-navy-950 hover:bg-gold-300" aria-haspopup="true">
+      <Link to="/loja" className="flex h-11 items-center gap-2 bg-gold px-4 text-[0.88rem] font-bold whitespace-nowrap text-white hover:bg-gold-600" aria-haspopup="true">
         <Menu size={18} /> Todas as categorias <ChevronDown size={15} className="transition group-hover:rotate-180" />
       </Link>
       <div className="invisible absolute top-full left-0 z-50 grid w-[760px] translate-y-1 grid-cols-[230px_1fr] overflow-hidden rounded-b-xl border border-line bg-white text-ink opacity-0 shadow-2xl transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
@@ -200,7 +200,7 @@ export default function Header() {
   return (
     <>
       <TopBar />
-      <header className={`sticky top-[env(safe-area-inset-top,0px)] z-40 bg-white transition-shadow ${scrolled ? 'shadow-[0_8px_30px_-18px_rgba(28,27,27,.35)]' : ''}`}>
+      <header className={`sticky top-[env(safe-area-inset-top,0px)] z-40 bg-white transition-shadow ${scrolled ? 'shadow-[0_8px_30px_-18px_rgba(10,8,16,.35)]' : ''}`}>
         <div className="wrap flex h-16 items-center gap-3 md:h-[84px] md:gap-8">
           <button type="button" className="-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-paper-2 lg:hidden" onClick={() => uiStore.set({ menuOpen: true })} aria-label="Abrir menu">
             <Menu size={24} />
@@ -231,7 +231,7 @@ export default function Header() {
             <button type="button" onClick={openCart} className="relative flex h-12 items-center gap-2 rounded-lg px-2 hover:bg-paper-2" aria-label={`Carrinho (${totals.count} itens)`}>
               <span className="relative">
                 <Bag size={26} className="text-navy-900" />
-                <span className="absolute -top-1.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy-950">{totals.count}</span>
+                <span className="absolute -top-1.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-white">{totals.count}</span>
               </span>
               <span className="hidden text-left text-xs leading-tight lg:block">
                 <span className="block text-mute">Meu carrinho</span>

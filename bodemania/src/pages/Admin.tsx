@@ -112,7 +112,7 @@ function Layout({ section }: { section: Section }) {
   const profile = (
     <div className="border-t border-white/10 p-3">
       <Link to="/admin/perfil" onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-lg p-2 hover:bg-white/5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold text-sm font-extrabold text-navy-950">{(user.name || user.email).charAt(0).toUpperCase()}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold text-sm font-extrabold text-white">{(user.name || user.email).charAt(0).toUpperCase()}</span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-white">{user.name || 'Administrador'}</span>
           <span className="block truncate text-xs text-white/50">{user.email}</span>
