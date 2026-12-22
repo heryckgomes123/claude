@@ -6,6 +6,7 @@ import { Instagram, Mail, Whatsapp } from '../components/Icons'
 import { Breadcrumbs } from '../components/ui'
 
 const UPDATED = '23 de outubro de 2026'
+const UPDATED_DEC = '22 de dezembro de 2026'
 const PIX_OFF = Math.round(RULES.pixDiscount * 100)
 const mailto = (subject: string) => `mailto:${STORE.email}?subject=${encodeURIComponent(subject)}`
 
@@ -70,9 +71,10 @@ function CookieControls() {
   )
 }
 
-export const POLICIES: Record<string, { title: string; summary: string; body: ReactNode }> = {
+export const POLICIES: Record<string, { title: string; summary: string; body: ReactNode; updated?: string }> = {
   privacidade: {
     title: 'Política de privacidade',
+    updated: UPDATED_DEC,
     summary: 'Como a Bodemania coleta, usa e protege os seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).',
     body: (
       <>
@@ -132,7 +134,22 @@ export const POLICIES: Record<string, { title: string; summary: string; body: Re
           ]}
         />
 
-        <H>4. Com quem compartilhamos</H>
+        <H>4. Informações que podem revelar vínculo com a Maçonaria</H>
+        <p>
+          Alguns produtos (como botons de cargo, paramentos e itens da Ordem DeMolay, das Filhas de Jó e do Arco-Íris) podem indicar que
+          você participa da Maçonaria ou de uma ordem ligada a ela. A LGPD trata a filiação a organização de caráter filosófico como dado
+          pessoal sensível (art. 5º, II), e nós tratamos essa informação com cuidado especial:
+        </p>
+        <UL
+          items={[
+            'usamos o que você comprou para processar, produzir, entregar e dar suporte ao seu pedido e para cumprir obrigações legais, conforme o art. 11 da LGPD;',
+            'não vendemos essa informação nem a usamos para publicidade direcionada;',
+            'no painel da loja, só a equipe autorizada vê os pedidos;',
+            'o Mercado Pago recebe o nome dos itens para processar o pagamento e, se você aceitar os cookies de medição, o Google Analytics pode registrar os itens comprados.',
+          ]}
+        />
+
+        <H>5. Com quem compartilhamos</H>
         <p>Não vendemos seus dados. Compartilhamos apenas o necessário com empresas que nos ajudam a operar a loja:</p>
         <UL
           items={[
@@ -162,7 +179,7 @@ export const POLICIES: Record<string, { title: string; summary: string; body: Re
           proteção, conforme o art. 33 da LGPD.
         </p>
 
-        <H>5. Por quanto tempo guardamos</H>
+        <H>6. Por quanto tempo guardamos</H>
         <UL
           items={[
             <>Dados de pedidos e notas fiscais: pelo prazo exigido pela legislação fiscal e tributária (em regra, 5 anos).</>,
@@ -177,7 +194,7 @@ export const POLICIES: Record<string, { title: string; summary: string; body: Re
           ]}
         />
 
-        <H>6. Seus direitos</H>
+        <H>7. Seus direitos</H>
         <p>Nos termos do art. 18 da LGPD, você pode, a qualquer momento:</p>
         <UL
           items={[
@@ -194,17 +211,17 @@ export const POLICIES: Record<string, { title: string; summary: string; body: Re
           Para exercer qualquer um desses direitos, escreva para <Mail_ />. Respondemos em até 15 dias.
         </p>
 
-        <H>7. Segurança</H>
+        <H>8. Segurança</H>
         <p>
           Usamos conexão criptografada (HTTPS), senhas armazenadas de forma protegida, acesso restrito aos dados e um gateway de pagamento
           certificado. Nenhum sistema é 100% imune a falhas; se houver um incidente que possa afetar você, avisaremos você e a ANPD, como
           manda a lei.
         </p>
 
-        <H>8. Crianças e adolescentes</H>
+        <H>9. Crianças e adolescentes</H>
         <p>A loja é destinada a maiores de 18 anos. Compras por menores devem ser feitas com a participação de um responsável legal.</p>
 
-        <H>9. Mudanças nesta política</H>
+        <H>10. Mudanças nesta política</H>
         <p>Podemos atualizar esta política. A versão em vigor é sempre a desta página, com a data da última atualização abaixo.</p>
       </>
     ),
@@ -212,6 +229,7 @@ export const POLICIES: Record<string, { title: string; summary: string; body: Re
 
   termos: {
     title: 'Termos de uso e venda',
+    updated: UPDATED_DEC,
     summary: 'As regras para usar o site e comprar na Bodemania.',
     body: (
       <>
@@ -295,6 +313,10 @@ export const POLICIES: Record<string, { title: string; summary: string; body: Re
           </a>{' '}
           ou por <Mail_ />. Se não ficar satisfeito com a resposta, você também pode procurar o Procon do seu estado ou o site
           consumidor.gov.br.
+        </p>
+        <p>
+          Respondemos dúvidas, reclamações e pedidos de alteração, cancelamento ou arrependimento em até <b>5 dias</b> (Decreto nº
+          7.962/2013).
         </p>
 
         <H>11. Mudanças e lei aplicável</H>
@@ -498,7 +520,7 @@ export function Policy({ slug }: { slug: string }) {
       <div className="mt-8 space-y-4 rounded-3xl border border-line bg-white p-6 text-[0.95rem] leading-relaxed text-ink/85 md:p-8">
         {p.body}
       </div>
-      <p className="mt-4 text-xs text-mute">Última atualização: {UPDATED}.</p>
+      <p className="mt-4 text-xs text-mute">Última atualização: {p.updated ?? UPDATED}.</p>
     </div>
   )
 }
