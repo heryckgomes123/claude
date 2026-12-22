@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import { CATEGORIES, type Product } from '../data/catalog'
 import { money, normalize } from '../lib/format'
@@ -161,6 +161,11 @@ function ProductRow({ p, open, onToggle, onChanged }: { p: Product; open: boolea
   const newStock = stock.trim() === '' ? undefined : num(stock)
   const dirty = newPrice !== p.price || newStock !== p.stock
   const valid = newPrice !== null && newPrice >= 0 && (stock.trim() === '' || (newStock != null && Number.isInteger(newStock) && newStock >= 0))
+  const card = useRef<HTMLDivElement>(null)
+  // produto recém-criado pode estar no meio da lista: leva a tela até as fotos dele
+  useEffect(() => {
+    if (open) card.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [open])
 
   const patch = async (change: Partial<Product>, ok = 'Salvo') => {
     setBusy(true)
@@ -176,7 +181,7 @@ function ProductRow({ p, open, onToggle, onChanged }: { p: Product; open: boolea
   }
 
   return (
-    <div className={`rounded-xl border bg-white ${p.active === false ? 'border-dashed border-line-2 opacity-90' : 'border-line'}`}>
+    <div ref={card} className={`scroll-mt-36 rounded-xl border bg-white ${p.active === false ? 'border-dashed border-line-2 opacity-90' : 'border-line'}`}>
       <div className="flex flex-wrap items-center gap-3 p-3 md:p-4">
         <ProductImage p={p} fit="contain" className="h-14 w-14 shrink-0 rounded-lg bg-white ring-1 ring-line" />
         <div className="min-w-[10rem] flex-1">
@@ -282,8 +287,10 @@ function ProductEditor({ p, onChanged }: { p: Product; onChanged: () => Promise<
     try {
       await api.admin.saveProduct({ id: p.id, images: next })
       await onChanged()
+      return true
     } catch (e) {
       toast(messageOf(e), 'err')
+      return false
     }
   }
   const upload = async (files: FileList | null) => {
@@ -291,8 +298,7 @@ function ProductEditor({ p, onChanged }: { p: Product; onChanged: () => Promise<
     setBusy(true)
     try {
       const urls = await api.admin.uploadProductImages(p.id, Array.from(files))
-      await savePhotos([...images, ...urls])
-      toast(urls.length === 1 ? 'Foto adicionada' : `${urls.length} fotos adicionadas`)
+      if (await savePhotos([...images, ...urls])) toast(urls.length === 1 ? 'Foto adicionada' : `${urls.length} fotos adicionadas`)
     } catch (e) {
       toast(messageOf(e), 'err')
     } finally {
@@ -324,7 +330,7 @@ function ProductEditor({ p, onChanged }: { p: Product; onChanged: () => Promise<
           <label className={`grid h-24 w-24 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line-2 text-center text-xs font-semibold text-navy-700 hover:border-navy-700 ${busy ? 'opacity-60' : ''}`}>
             <span>
               <Upload size={20} className="mx-auto" />
-              Enviar
+              {busy ? 'Enviando…' : 'Enviar'}
             </span>
             <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => (void upload(e.target.files), (e.target.value = ''))} />
           </label>

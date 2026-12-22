@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config/env'
 import { catalogStore, type Product } from '../data/catalog'
 import { getFile, deleteFile } from '../lib/blobStore'
-import { resizeImage } from '../lib/image'
+import { dataUrlToBlob, resizeImage } from '../lib/image'
 import { onlyDigits, uid } from '../lib/format'
 import { dbStore, sessionStore, toast, type Order, type SavedAddress, type User } from '../state/stores'
 import { addressFromRow, orderFromRow, productFromRow, productToRow, slugify, userFromRows } from './mapping'
@@ -95,8 +95,6 @@ async function upload(bucket: string, path: string, blob: Blob, contentType: str
   const { error } = await sb().storage.from(bucket).upload(path, blob, { contentType, upsert: false })
   if (error) throw new UserFacingError('Não foi possível enviar o arquivo. Verifique a conexão e tente de novo.', 'upload')
 }
-
-const dataUrlToBlob = async (url: string) => (await fetch(url)).blob()
 
 export const supabaseBackend: Backend = {
   mode: 'supabase',
@@ -210,7 +208,7 @@ export const supabaseBackend: Backend = {
         let filePath: string | undefined
         if (i.photo) {
           photoPath = `${userId}/fotos/${uid()}.jpg`
-          await upload('order-uploads', photoPath, await dataUrlToBlob(i.photo), 'image/jpeg')
+          await upload('order-uploads', photoPath, dataUrlToBlob(i.photo), 'image/jpeg')
         }
         if (i.custom?.hasFile) {
           const file = await getFile(i.key)
@@ -289,7 +287,7 @@ export const supabaseBackend: Backend = {
       for (const f of files) {
         const dataUrl = await resizeImage(f, 1600)
         const path = `${productId}/${uid()}.jpg`
-        await upload('product-images', path, await dataUrlToBlob(dataUrl), 'image/jpeg')
+        await upload('product-images', path, dataUrlToBlob(dataUrl), 'image/jpeg')
         urls.push(sb().storage.from('product-images').getPublicUrl(path).data.publicUrl)
       }
       return urls
